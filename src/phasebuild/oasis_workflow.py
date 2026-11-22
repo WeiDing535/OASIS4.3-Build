@@ -38,8 +38,7 @@ def defaults(project):
     runtime=default_runtime() or ''
     cfg=dict(DEFAULTS)
     cfg['method']='pplus_bundled'
-    # Calibration recipe: external Parrot density modification + 2 feedback cycles + 40 modification cycles.
-    cfg.update(dm_engine='parrot',dm_cycles=40,feedback_cycles=2,max_per_target=48,dm_solvent=0.5)
+    cfg.update(dm_engine='handdm',dm_cycles=12,feedback_cycles=0,max_per_target=48,dm_solvent=0.5)
     # Endpoint combination is left empty by default: equivalent to a single endpoint, determined by --feedback-cycles; when filled, the endpoint is selected by work-set R.
     cfg.update(feedback_endpoints='',dm_solvents='')
     cfg.update(sad='',native='',sequence='',heavy='',fpp='',runtime=runtime,

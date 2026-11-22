@@ -6,7 +6,7 @@ Scientific changes vs 4.3.3: **4.3.7** fixed the amplitude scaling of the trace/
 
 ## 0. Scope (avoid misjudgement)
 
-- **Source build**: no CCP4 binaries or third-party runtimes bundled. `phaser` / `cparrot` / `cbuccaneer` / `refmac5` must be supplied by the tester under the CCP4 license. Density modification uses CCP4 Parrot; trace/Fcalc feedback uses REFMAC zero-cycle refinement.
+- **Source build**: no CCP4 binaries or third-party runtimes bundled. `phaser` / `cparrot` / `cbuccaneer` / `refmac5` must be supplied by the tester under the CCP4 license. These binaries are needed for historical tests with `--dm-engine parrot`. Default runs use the optimized OASIS-DM checkout from the README.
 - Python is pinned to **3.12** (`requires-python = ">=3.12,<3.13"`); 3.13 is not supported.
 - The "macOS-only / no Linux build" wording in README and deployment notes is obsolete (historical ten-case validation build). Since 4.3.2 the macOS platform gate in `run_desktop.py` is removed; the GUI is pure Tkinter and runs on macOS and Linux with `python -B run_desktop.py --project .`. `runtime_environment()` handles Linux variables such as `LD_LIBRARY_PATH`.
 - Three tiers, ~30–60 min total:
@@ -123,7 +123,7 @@ Expected: prints the two main tab labels (the configuration-input and run-and-re
 
 ## 4. Tier B: CLI end-to-end smoke (requires CCP4)
 
-Use the bundled insulin S-SAD data (S, λ = 2.0 Å). Every phasing route needs CCP4 — `--no-build-model` only skips Buccaneer/REFMAC model building; P+ phasing still needs `phaser` and density modification still needs `cparrot`. Set `PHASEBUILD_CCP4` first (§5.1).
+Use the bundled insulin S-SAD data (S, λ = 2.0 Å). Every phasing route needs CCP4 — `--no-build-model` only skips Buccaneer/REFMAC model building; P+ phasing still needs `phaser`; this historical smoke test selects `cparrot`. Set `PHASEBUILD_CCP4` first (§5.1).
 
 Recommended: `pplus_bundled` (project default; no `--reference` needed):
 
@@ -131,6 +131,7 @@ Recommended: `pplus_bundled` (project default; no `--reference` needed):
 python -u run_sad_to_model.py \
   --method pplus_bundled \
   --sad validation_ten_cases/inputs/ins/ins_wave2.0_reso2.1A_sad.mtz \
+  --dm-engine parrot \
   --sequence validation_ten_cases/inputs/ins/3INS.pir \
   --heavy validation_ten_cases/inputs/ins/sg.pdb \
   --ccp4-root "$PHASEBUILD_CCP4" \
@@ -263,7 +264,7 @@ GUI check points (focus of this update):
 
 ### 5.4 In-house engine check (optional, no CCP4 needed for these two stages)
 
-Install the engine revisions listed in the [OASIS-DM and OASIS-Refine setup](README.md#c-in-house-engines-optional-no-ccp4-needed-for-these-stages). Run the 6ZPP fixture with CCP4 Phaser and Buccaneer available under `PHASEBUILD_CCP4`.
+Install the engine revisions listed in the [OASIS-DM and OASIS-Refine setup](README.md#c-oasis-dm-and-optional-oasis-refine). Run the 6ZPP fixture with CCP4 Phaser and Buccaneer available under `PHASEBUILD_CCP4`.
 
 ```bash
 export PHASEBUILD_PYTHON="$(command -v python)"

@@ -82,14 +82,14 @@ def ccp4_directory(value=None, required=CCP4_PROGRAMS, *, data=True, inspect=Tru
                      'tried: ' + ', '.join(str(p) for p in tried[:6]))
 
 
-def detect_ccp4(value=None):
+def detect_ccp4(value=None, *, required=CCP4_PROGRAMS):
     """Best-effort detect a complete CCP4 installation for UI auto-fill.
 
     Returns ``(root, message)`` and never raises. ``root`` is empty when no
     complete installation was found; the message explains what was checked.
     """
     try:
-        root = ccp4_directory(value, inspect=True)
+        root = ccp4_directory(value, required=required, inspect=True)
         return root, 'detected a complete CCP4 installation: ' + root
     except ValueError as error:
         return '', str(error)

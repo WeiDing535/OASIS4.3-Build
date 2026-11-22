@@ -48,7 +48,7 @@ def build_parser():
     p.add_argument('--trust-wang-radius',type=float,default=None,help='New default profile uses8 Angstrom; explicit historical routes retain14')
     p.add_argument('--trust-stability',action=argparse.BooleanOptionalAction,default=False,help='Opt-in disjoint-relation stability shrinkage of genuine P+ updates')
     p.add_argument('--trust-partial-cleanup',action=argparse.BooleanOptionalAction,default=None,help='Work-map/sequence-anchored cleanup; enabled for new default runs')
-    p.add_argument('--dm-engine',choices=['parrot','handdm'],default='parrot',help='Density-modification engine: external CCP4 Parrot, or the in-house handdm engine')
+    p.add_argument('--dm-engine',choices=['parrot','handdm'],default='handdm',help='Density-modification engine (default: OASIS-DM)')
     p.add_argument('--refine-engine',choices=['refmac','minirefmac'],default='refmac',help='Refinement engine: external CCP4 REFMAC, or the in-house minirefmac engine')
     p.add_argument('--handdm-script',default='',help='Explicit handdm_v2.py path; blank searches the standard deployment locations')
     p.add_argument('--handdm-hist-lib',default='',help='Explicit histogram library for handdm; blank searches the standard locations')
@@ -62,7 +62,7 @@ def build_parser():
     p.add_argument('--fcalc',choices=['fc','fc_all','refined'],default='fc',help='Partial-model structure factors used by the trace feedback: fc = FC/PHIC with REFMAC overall-B undone (default, conventional Fcalc scale); fc_all = FC_ALL/PHIC_ALL with bulk solvent; refined = FC_ALL_LS/PHIC_ALL_LS')
     p.add_argument('--build-semet',action='store_true')
     p.add_argument('--copies',default='auto',help='Number of copies of the sequence file in the ASU: a positive integer, or auto (default; first read the Chains annotation in the RCSB FASTA header, otherwise take the minimum copy number from a Matthews solvent content of 20–65%%)')
-    for name,default in [('phase-cycles',5),('dm-cycles',5),('rounds',5),('cycles',10),('free-value',0),('seed',20261023)]:
+    for name,default in [('phase-cycles',5),('dm-cycles',None),('rounds',5),('cycles',10),('free-value',0),('seed',20261023)]:
         p.add_argument('--'+name,type=int,default=default)
     p.add_argument('--feedback-endpoints',default='',help='Comma-separated feedback round numbers (e.g. 2,3): run the fixed protocol once per value, then select by work-set R; R-free is never read')
     p.add_argument('--dm-solvents',default='',help='Solvent contents paired with --feedback-endpoints, comma-separated; auto means estimated from the sequence (e.g. auto,0.5)')
@@ -97,7 +97,7 @@ def main(argv=None):
     if args['auto_hand'] is None:args['auto_hand']=profile and args['build_model']
     if args['refinement_prior'] is None:args['refinement_prior']='dm_phifom' if profile else 'original_sad'
     if args['building_recipe'] is None:args['building_recipe']='pipeline' if profile else 'legacy'
-    if args['dm_engine'] is None:args['dm_engine']='parrot'
+    if args['dm_cycles'] is None:args.pop('dm_cycles')
     if profile and not args['fpp']:args['auto_fpp']=True
     for flag in ['trust_work_weight','trust_partial_cleanup']:
         if args[flag] is None:args[flag]=profile and args['build_model']

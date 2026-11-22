@@ -31,7 +31,7 @@ def trusted(inputs,tmp_path):
 
 
 def test_new_gui_plan_preserves_explicit_route_and_legacy_missing_method(trusted,inputs):
-    cfg,steps=workflow.make_plan(trusted,Path(__file__).resolve().parents[1])
+    cfg,steps=workflow.make_plan({**trusted,'dm_engine':'parrot'},Path(__file__).resolve().parents[1])
     command=steps[0]['command']
     assert command.count('--trust-cleanup')==1 and 'True' not in command and 'False' not in command
     assert '--build-semet' not in command

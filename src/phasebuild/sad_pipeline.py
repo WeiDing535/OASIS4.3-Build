@@ -64,19 +64,15 @@ def validate(config, inspect=True):
         cfg.update(phase_cycles=100)
         if cfg.get('observation_prior'):raise ValueError('internal P+ does not accept external Phaser priors')
     if bundled:
-        # calibration endpoint (external Parrot engine): 20 cycles of density modification + 3 cycles of trace/Fcalc feedback.
-        # the old RESOLVE/CCTBX branch keeps 40 cycles and does not enable feedback. Explicitly provided non-default values should be respected
-        # -- silently ignoring --dm-cycles/--feedback-cycles is a defect.
-        # 40 cycles is the value used across this project's ten calibration sets; 20 cycles is only better for 7E1D (7TFQ needs 40 cycles),
-        # so the default stays at 40; callers should specify --dm-cycles explicitly as needed.
-        auto_cycles=int(cfg.get('dm_cycles',0))==int(DEFAULTS['dm_cycles'])
-        if auto_cycles:cfg['dm_cycles']=40
+        auto_cycles='dm_cycles' not in config
+        if auto_cycles:
+            cfg['dm_cycles']=12 if cfg.get('dm_engine')=='handdm' else 40
         # the number of feedback cycles is a core step of this method; 2 cycles is the primary endpoint across the ten calibration sets, enabled when not explicitly specified.
         if cfg.get('dm_engine')=='parrot' and int(cfg.get('feedback_cycles',0))==int(DEFAULTS['feedback_cycles']):
             cfg['feedback_cycles']=2
         # the calibration recipe fixes solvent content at 0.50: Parrot's mask is sensitive to 1% differences,
         # 7TFQ degrades from 36.9% to 49.1% at the sequence-estimated value of 0.493. Explicit values take precedence.
-        if cfg.get('dm_engine')=='parrot' and cfg.get('dm_solvent') is None and not cfg.get('dm_solvent_auto'):
+        if cfg.get('dm_solvent') is None and not cfg.get('dm_solvent_auto'):
             cfg['dm_solvent']=0.5;cfg['dm_solvent_source']='calibrated_protocol_constant'
         cfg['_auto_dm_cycles']=auto_cycles
         cfg.update(phase_cycles=100)
@@ -86,7 +82,11 @@ def validate(config, inspect=True):
     if trusted:
         # The P+ trust-region phase stage and the external Parrot DM backend
         # use CCP4 only, since the RESOLVE engine removal.
-        cfg.update(phase_cycles=100,dm_cycles=40)
+        cfg.update(phase_cycles=100)
+        if cfg.get('dm_engine')=='parrot':
+            cfg['dm_cycles']=40
+        elif 'dm_cycles' not in config:
+            cfg['dm_cycles']=12
     for flag in ['trust_stability','trust_partial_cleanup','trust_work_weight']:
         if not isinstance(cfg[flag],bool):raise ValueError(flag+' must be boolean')
         if cfg[flag] and not (trusted or bundled):raise ValueError(flag+' requires original-likelihood P+')
@@ -316,8 +316,6 @@ def stage_plan(cfg, python=None):
                      '--native',str(hand/'selected_native.mtz') if scout else (str(phase/'selected_native.mtz') if cfg.get('auto_hand') else (str(prepare/'native.mtz') if cfg.get('input_columns') else cfg['native'])),
                      '--sequence',str(prepare/'building.fasta'),'--runtime',cfg['runtime'],
                      '--rounds',str(cfg['rounds']),'--free-value',str(cfg['free_value']),'--output',str(build)]
-        if cfg.get('dm_engine')=='handdm' and cfg['method'] in ('pplus_trust','pplus_bundled'):
-            pipeline_cmd.append('--use-dm-coefficients')
         if cfg.get('refine_engine','refmac')!='refmac':
             pipeline_cmd.extend(['--refine-engine',str(cfg['refine_engine'])])
             if cfg.get('minirefmac_root'):pipeline_cmd.extend(['--minirefmac-root',str(cfg['minirefmac_root'])])
@@ -329,7 +327,7 @@ def stage_plan(cfg, python=None):
     if cfg.get('dm_engine') in ('parrot','handdm') and cfg['method'] in ('pplus_trust','pplus_bundled'):
         stages[2].update(name=('Parrot anisotropy correction / solvent-mask density modification (work set)' if not cfg.get('feedback_cycles')
                                else 'Parrot density modification + %d cycles of work-set trace/Fcalc feedback'%cfg['feedback_cycles']) if cfg.get('dm_engine')=='parrot'
-                              else 'handdm in-house density modification (work set)',
+                              else 'OASIS-DM density modification (work set)',
             command=[python,'-u',str(root/'run_trace_feedback.py'),'--config',str(out/'pipeline_report.json'),'--output',str(dm)],
             outputs=[str(dm/'map_phases.mtz'),str(dm/'map_phases.json')])
     return stages if cfg.get('build_model',True) else stages[:3]

@@ -20,7 +20,7 @@ import numpy as np
 
 # Default locations for the standalone handdm deployment.
 DEFAULT_SCRIPTS = (
-    '/Volumes/Fast_4T/Workbuddy_Oasis/oasis-dm/src/handdm_v2.py',
+    '/Volumes/Fast_4T/Workbuddy_Oasis/oasis-dm/handdm_v2.py',
 )
 DEFAULT_HIST_LIBS = (
     '/Volumes/Fast_4T/Workbuddy_Oasis/oasis-dm/hist.lib',
@@ -36,7 +36,10 @@ def locate(script=None, runtime=None):
             return str(path)
         raise ValueError('Configured handdm script is not a file: ' + str(path))
     if find_spec('oasis_dm') is not None:
-        return None
+        from oasis_dm.dm import ConfigV2
+        if {'map_update', 'map_output'} <= ConfigV2.__dataclass_fields__.keys():
+            return None
+        raise ValueError('Install the optimized OASIS-DM checkout with --map-update and --map-output support (see README).')
     if runtime:
         candidate = Path(runtime) / 'handdm_v2.py'
         if candidate.is_file():
@@ -218,7 +221,8 @@ def run(work_mtz, hl_mtz, output_mtz, solvent_fraction, *, cycles=20, mask_radiu
                '--solc', '%.10g' % solvent_fraction,
                '--cycles', str(total_cycles), '--max-cycles', str(total_cycles),
                '--stats', str(stats_path), '--tag', parent.name]
-    command += ['--radius', str(mask_radius), '--radius-min', str(mask_radius)]
+    command += ['--radius', str(mask_radius), '--radius-min', str(mask_radius),
+                '--map-update', 'difference', '--map-output', 'posterior']
     if anisotropy:
         command.append('--aniso')
     if hist:
@@ -256,7 +260,7 @@ def run(work_mtz, hl_mtz, output_mtz, solvent_fraction, *, cycles=20, mask_radiu
             'solvent_fraction': float(solvent_fraction),
             'mask_filter_radius': float(mask_radius),
             'anisotropy_correction': bool(anisotropy),
-            'cycles': total_cycles,
+            'cycles': total_cycles, 'map_update': 'difference', 'map_output': 'posterior',
             'partial_model_used': False,
             'partial_model_note': ('in-house engine ignores the feedback model; '
                                    'experimental HL prior used directly'),

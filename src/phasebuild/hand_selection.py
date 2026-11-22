@@ -146,6 +146,8 @@ def resolve(cfg,out,front,work):
             local.update(heavy=str(model),observation_prior=str(prior))
             trust.phase(local,phase)
             solvent=cfg['solvent_fraction'] if cfg['solvent_fraction'] is not None else sample['solvent_fraction']
+            if local.get('dm_engine')=='handdm' and local.get('dm_solvent') is not None:
+                solvent=local['dm_solvent']
             dm_parrot(local,dm,solvent)
             trust.bridge(local,bridge)
             record.update(pilot(local,root))

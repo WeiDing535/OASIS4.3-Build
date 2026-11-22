@@ -50,7 +50,7 @@ FIELD_SPECS=[
  ('copies','number of copies of the whole sequence file in the ASU','int','positive integer 1–100, or auto to determine from the FASTA header / Matthews (default); not the copy number of a single chain.',None,None),
  ('solvent_fraction','solvent fraction (leave blank to estimate)','optional','between 0 and 1; leave blank to estimate from sequence and cell.',None,None),
  ('phase_cycles','phasing cycles','int','1–100.',None,None),
- ('dm_cycles','density-modification cycles','int','1–100; the calibrated recipe uses 40.',None,None),
+ ('dm_cycles','density-modification cycles','int','1–100; OASIS-DM defaults to 12.',None,None),
  ('rounds','Buccaneer / REFMAC rounds','int','1–20; default 5 rounds.',None,None),
  ('cycles','REFMAC refinement cycles per round','int','1–200; default 10 cycles per round.',None,None),
  ('trust_wang_radius','single-pipeline Wang mask radius (Å)','float','used only in single-pipeline mode; fixed at 14 / 8 Å in multi-pipeline mode.',None,('pplus_trust','pplus_bundled')),
@@ -92,7 +92,7 @@ class Controller:
     def detect_ccp4(self, value=None):
         """Return (root, message) for a best-effort host CCP4 discovery."""
         from .engine_paths import detect_ccp4
-        return detect_ccp4(value)
+        return detect_ccp4(value, required=('phaser', 'cbuccaneer', 'refmac5'))
 
     def plan(self, config):
         return self.workflow.make_plan(config,self.project)
@@ -384,7 +384,7 @@ class App:
             self._field(sample,specs[key])
         row=ttk.Frame(sample);row.pack(fill='x',pady=2)
         ttk.Label(row,text='density-modification engine',width=26,anchor='w').pack(side='left')
-        self.dm_engine=self.tk.StringVar(value='parrot')
+        self.dm_engine=self.tk.StringVar(value=dict(ENGINES)['handdm'])
         ttk.Combobox(row,textvariable=self.dm_engine,values=[label for _,label in ENGINES],
                      state='readonly',width=30).pack(side='left')
 
@@ -563,7 +563,7 @@ class App:
             # Blank means "estimate from sequence and cell": None, not ''.
             values['solvent_fraction']=None
         values['method']=self.method.get()
-        values['dm_engine']=dict((label,key) for key,label in ENGINES).get(self.dm_engine.get(),'parrot')
+        values['dm_engine']=dict((label,key) for key,label in ENGINES).get(self.dm_engine.get(),'handdm')
         values['refine_engine']=dict((label,key) for key,label in REFINE_ENGINES).get(self.refine_engine.get(),'refmac')
         if values['dm_engine']=='handdm':
             values['feedback_cycles']=0

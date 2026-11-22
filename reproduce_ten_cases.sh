@@ -143,7 +143,7 @@ run_case() {
     local cmd=(
         "$PY" -u "$RUNNER"
         "${COMMON[@]}"
-        --method "$METHOD"
+        --method "$METHOD" --dm-engine parrot
         --copies "$COPIES"
         --max-per-target "$MAXPT"
         --elements "$ELEMENTS" --wavelength "$WAVELENGTH" --fpp "$FPP"

@@ -253,11 +253,12 @@ def test_pipeline_recipe_passes_the_refinement_engine_to_the_builder(tmp_path):
     cfg = _validate(tmp_path, method='pplus_bundled', build_model=True,
                     include_prior=False, runtime=str(runtime), input_columns=False,
                     building_recipe='pipeline', output=str(tmp_path / 'out'),
-                    refine_engine='minirefmac')
+                    dm_engine='handdm', refine_engine='minirefmac')
     stages = stage_plan(cfg)
     build = [s for s in stages if s['id'] == 'build'][0]
     command = ' '.join(build['command'])
     assert '--refine-engine minirefmac' in command
+    assert '--use-dm-coefficients' not in command
     assert 'run_build_pipeline.py' in command
 
 
@@ -377,6 +378,8 @@ def test_work_only_input_disables_the_engine_early_stop(tmp_path, monkeypatch):
     """Without free reflections the early-stop criterion cannot be evaluated."""
     command = _capture_handdm_command(tmp_path, monkeypatch, free_rows=0)
     assert '--no-auto-stop' in command
+    assert command[command.index('--map-update')+1] == 'difference'
+    assert command[command.index('--map-output')+1] == 'posterior'
     assert '--cycles' in command and '40' in command
 
 

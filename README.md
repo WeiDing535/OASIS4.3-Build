@@ -7,17 +7,18 @@ OASIS4.3 is a research pipeline for structural biology / crystallography: SAD ph
 > - **R-free is not an end-to-end independent blind-test metric.** SAD and density modification exclude the original free set, but the downstream external map handoff and model refinement are not certified as work-set-only. R-free is an in-protocol reference, not an estimate of generalisation to unknown structures.
 > - **"10/10" means**: all ten cases complete the full pipeline under a fixed protocol, with R-free within ±5 percentage points of an independent reference. Some absolute R-free values remain high (e.g. 3O2E 42.64%, 7E1D 42.33%). It does not mean "ten high-quality structures solved".
 > - **Defaults ≠ validation protocol.** Validation tuned each case individually (e.g. 7TFQ uses `--method pplus_trust` with observational priors). GUI/CLI defaults differ; applying defaults to a new sample does not reproduce the ten-case performance.
-> - **External engines are user-supplied and licensed by the user.** The source distribution contains no Buccaneer / REFMAC / Parrot / CCP4 components and no bundled 3.5 GB runtime. Users obtain CCP4 and comply with its licence, specifying the install root via `--ccp4-root` (or the GUI field). Density modification uses CCP4 Parrot; trace/Fcalc feedback uses REFMAC zero-cycle from the same CCP4 install. The historical validation runtime contained licensed third-party components and was restricted to internal or authorised use; it is not publicly redistributable.
+> - **External engines are user-supplied and licensed by the user.** The source distribution contains no Buccaneer / REFMAC / Parrot / CCP4 components and no bundled 3.5 GB runtime. Users obtain CCP4 and comply with its licence, specifying the install root via `--ccp4-root` (or the GUI field). The optional Parrot route uses REFMAC zero-cycle structure factors for trace/Fcalc feedback. The historical validation runtime contained licensed third-party components and was restricted to internal or authorised use; it is not publicly redistributable.
 > - This is a **research implementation requiring experimental validation**, not a calibrated commercial structure-determination tool.
 
 Docs: [user guide](docs/OASIS4.3.md) · [GUI guide](GUI_GUIDE.md) · [Linux testing](LINUX_TESTING.md) · [validation](docs/VALIDATION.md)
 
 ## What is it
 
-OASIS4.3 chains SAD phasing, density modification (DM) and automated model building into one end-to-end pipeline, with two fixed pairs:
+OASIS4.3 chains SAD phasing, density modification (DM) and automated model building into one end-to-end pipeline, with the following phasing routes:
 
 | Phasing method | Density modification | Downstream |
 | --- | --- | --- |
+| Bundled P+ (`pplus_bundled`, default) | OASIS-DM | Buccaneer building + REFMAC refinement |
 | Continuous SAD (`likelihood`) | MLHL-best | Seedless Buccaneer building + REFMAC observed-HL refinement |
 | Direct-method P+ | Legacy DM | Same |
 
@@ -36,34 +37,36 @@ conda env create -f environment.yml
 conda activate oasis43-unified
 ```
 
-The full pipeline also needs **user-supplied external engines**: CCP4 `phaser`, `cparrot`, `cbuccaneer`, `refmac5` and DM reference resources. For phasing + density modification only, add `--no-build-model`; no external building engine is then needed. The source distribution includes no CCP4 runtime.
+The default full pipeline uses the optimized OASIS-DM release described below and a user-supplied CCP4 installation with `phaser`, `cbuccaneer`, `refmac5` and Buccaneer reference resources. For phasing + density modification only, add `--no-build-model`; no external building engine is then needed. The source distribution includes no CCP4 runtime.
 
 ### (b) Bring your own external engines (user-supplied, licensed CCP4)
 
-The source distribution ships no 3.5 GB third-party runtime. The CCP4 engines needed for the full pipeline must be supplied and licensed by the user; set the CCP4 root with `--ccp4-root` (the GUI field offers auto-detect). Density modification uses CCP4 Parrot (`cparrot`); trace/Fcalc feedback uses REFMAC (`refmac5`) zero-cycle structure factors, both from the same CCP4 install. The historical dev17 portable runtime (`runtime/`, ~3.5 GB, with `cparrot`/`cbuccaneer`/`refmac5`/`phaser` and `density/`) was a restricted validation asset containing licensed third-party components; per upstream licences it is not publicly redistributable and is limited to internal or authorised channels. See [Linux testing](LINUX_TESTING.md).
+The source distribution ships no 3.5 GB third-party runtime. The CCP4 engines needed for the full pipeline must be supplied and licensed by the user; set the CCP4 root with `--ccp4-root` (the GUI field offers auto-detect). Select `--dm-engine parrot` for the historical route, which uses `cparrot` and REFMAC zero-cycle feedback. The historical dev17 portable runtime (`runtime/`, ~3.5 GB, with `cparrot`/`cbuccaneer`/`refmac5`/`phaser` and `density/`) was a restricted validation asset containing licensed third-party components; per upstream licences it is not publicly redistributable and is limited to internal or authorised channels. See [Linux testing](LINUX_TESTING.md).
 
-### (c) In-house engines (optional, no CCP4 needed for these stages)
+### (c) OASIS-DM and optional OASIS-Refine
 
-Install OASIS-DM and OASIS-Refine in the Python environment used to launch OASIS4.3-Build. The versions below are the ones used for the integration tests.
+Install the optimized OASIS-DM checkout (commit `3eb89e3`) in the same Python
+environment as OASIS4.3-Build. The checkout includes `--map-update` and
+`--map-output` support.
 
 ```bash
-python -m pip install \
-  "git+https://github.com/WeiDing535/oasis-dm.git@ef08036bd09cb1ca8dca8fe0cb834e03cf326a78" \
-  "git+https://github.com/WeiDing535/OASIS-Refine.git@5453e1a66b2518d844df449fd94e6da72a30a59d"
+python -m pip install /path/to/optimized/oasis-dm
 ```
 
-| Stage | CCP4 engine | OASIS replacement | CLI option |
-| --- | --- | --- | --- |
-| Density modification | Parrot (`cparrot`) | OASIS-DM | `--dm-engine handdm` |
-| Model refinement | REFMAC (`refmac5`) | OASIS-Refine | `--refine-engine minirefmac` |
+New CLI and desktop runs use OASIS-DM for bundled P+ density modification.
+Use `--dm-engine parrot` or select Parrot in the desktop to reproduce the
+historical route. To select OASIS-Refine, install it and pass
+`--refine-engine minirefmac` or choose it in the refinement menu.
 
-For a `pplus_bundled` SAD run, add `--dm-engine handdm --refine-engine minirefmac --feedback-cycles 0` to the usual input arguments. In the desktop application, select OASIS-DM and OASIS-Refine in the two engine menus. The existing CCP4 engines remain the defaults for reproducing historical runs.
+```bash
+python -m pip install "git+https://github.com/WeiDing535/OASIS-Refine.git@5453e1a66b2518d844df449fd94e6da72a30a59d"
+```
 
 OASIS-DM ships its histogram library and OASIS-Refine ships its monomer restraints. For source checkouts, `--handdm-script` accepts the repository-root `handdm_v2.py` and `--minirefmac-root` accepts the OASIS-Refine checkout root. Use `--handdm-hist-lib` to supply a custom histogram library.
 
 The in-house route uses the following protocol:
 
-- OASIS-DM runs density modification on work reflections with `--feedback-cycles 0`. Buccaneer receives its `FWT/PHWT` map coefficients.
+- OASIS-DM runs 12 work-set cycles by default with complex difference updates and posterior map output. The initial Buccaneer pipeline build uses the posterior PHI/FOM columns and observed amplitudes.
 - `minirefmac` has no equivalent of the audited fixed-phase-prior refiner. With `--refinement-prior dm_phifom` it uses the DM phase/FOM columns as an MLHL phase prior instead — an approximation, because the in-house engine refines the phases with the prior while REFMAC restrains them. The refinement report records the difference.
 - OASIS-Refine fixes the initial work-set weight and writes the requested final cycle. R-free is reported for evaluation.
 

@@ -132,7 +132,7 @@ def collect_results(directory):
     if (root / 'gui.log').is_file():
         result['artifacts'].append(dict(path='gui.log', role='multi-pipeline main log', group='log'))
     result.update(root=str(root), status=report.get('status', 'running' if declaration else 'waiting'),
-                  stages=stages, method='pplus_bundled', method_name='P+ multi-pipeline exploration', dm_engine='external CCP4 Parrot · candidate recommendation',
+                  stages=stages, method='pplus_bundled', method_name='P+ multi-pipeline exploration', dm_engine=('OASIS-DM' if cfg.get('dm_engine')=='handdm' else 'external CCP4 Parrot')+' · candidate recommendation',
                   pipeline_complete=report.get('status') == 'completed',
                   portfolio=dict(candidates=candidates, recommended=recommended,
                                  representative=representative, equivalent_candidates=equivalent,

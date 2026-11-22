@@ -14,7 +14,7 @@ def project(tmp_path):
 def test_controller_defaults_and_plan_come_from_the_workflow(tmp_path):
     controller=desktop.Controller(project(tmp_path))
     default=controller.defaults()
-    assert default['method']=='pplus_bundled' and default['dm_engine']=='parrot'
+    assert default['method']=='pplus_bundled' and default['dm_engine']=='handdm'
     assert 'profile' not in default
     assert 'gui_workflow' not in __import__('sys').modules
 
@@ -72,7 +72,7 @@ def test_window_builds_and_collects_the_form(tmp_path):
         fill(app,dict(sad='sad.mtz',heavy='heavy.pdb',sequence='seq.fasta',elements='Se',
                       wavelength='0.97918',copies='2',output=str(tmp_path/'run')))
         values=app.collect()
-        assert values['method']=='pplus_bundled' and values['dm_engine']=='parrot'
+        assert values['method']=='pplus_bundled' and values['dm_engine']=='handdm'
         assert values['build_model'] is True and values['auto_hand'] is True
         assert values['copies']==2 and values['wavelength']==0.97918
         assert values['protocol']=='pplus_w8_weight' and values['building_recipe']=='pipeline'
@@ -466,7 +466,7 @@ def test_window_names_relaunches_and_deletes_history_rows(tmp_path,monkeypatch):
     controller=desktop.Controller(project(tmp_path))
     config=dict(controller.defaults(),sad=str(tmp_path/'old.mtz'),heavy=str(tmp_path/'old.pdb'),
                 sequence=str(tmp_path/'old.fasta'),wavelength=0.97918,copies=2,
-                output=str(tmp_path/'old_run'),dm_cycles=12)
+                output=str(tmp_path/'old_run'),dm_cycles=11)
     rows=[dict(id='done',created=100,updated=110,status='success',output=str(tmp_path/'old_run'),
                name='7E1D rerun',completed=6,total=6,error=None,method='pplus_bundled',
                label='old.mtz',method_name='P+ bundled engine',r_work=0.28,r_free=0.31),
