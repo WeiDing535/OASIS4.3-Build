@@ -77,6 +77,10 @@ def test_window_builds_and_collects_the_form(tmp_path):
         assert values['copies']==2 and values['wavelength']==0.97918
         assert values['protocol']=='pplus_w8_weight' and values['building_recipe']=='pipeline'
         assert values['solvent_fraction'] is None  # blank means estimate, not ''
+        app.dm_engine.set('OASIS-DM')
+        app.refine_engine.set('OASIS-Refine')
+        values=app.collect()
+        assert (values['dm_engine'], values['refine_engine'], values['feedback_cycles']) == ('handdm', 'minirefmac', 0)
     finally:
         app.root.destroy()
 

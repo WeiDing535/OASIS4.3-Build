@@ -263,24 +263,21 @@ GUI check points (focus of this update):
 
 ### 5.4 In-house engine check (optional, no CCP4 needed for these two stages)
 
-The package can run density modification with the in-house `handdm` engine and refinement with the in-house `minirefmac` engine. Both are opt-in; the default still runs CCP4 Parrot and REFMAC. The two engines are deployed outside the package, so point the pipeline at them:
+Install the engine revisions listed in the [OASIS-DM and OASIS-Refine setup](README.md#c-in-house-engines-optional-no-ccp4-needed-for-these-stages). Run the 6ZPP fixture with CCP4 Phaser and Buccaneer available under `PHASEBUILD_CCP4`.
 
 ```bash
 export PHASEBUILD_PYTHON="$(command -v python)"
 python -u run_sad_to_model.py \
   --method pplus_bundled \
   --dm-engine handdm --refine-engine minirefmac \
-  --handdm-script /path/to/oasis-dm/src/handdm_v2.py \
-  --handdm-hist-lib /path/to/oasis-dm/hist.lib \
-  --minirefmac-root /path/to/oasis-refine \
   --sad validation_ten_cases/inputs/6ZPP/selected_sad.mtz \
   --native validation_ten_cases/inputs/6ZPP/native.mtz \
   --sequence validation_ten_cases/inputs/6ZPP/building.fasta \
   --heavy validation_ten_cases/inputs/6ZPP/refined_heavy.pdb \
   --ccp4-root "$PHASEBUILD_CCP4" \
   --elements Se --wavelength 0.97918 --auto-fpp --input-columns \
-  --build-model --no-auto-hand --building-recipe legacy \
-  --dm-solvent 0.5 --feedback-cycles 0 \
+  --build-model --auto-hand --building-recipe pipeline --rounds 2 \
+  --dm-cycles 40 --dm-solvent 0.5 --feedback-cycles 0 \
   --output work/6zpp_inhouse
 ```
 
@@ -291,7 +288,7 @@ Check points:
 - `--feedback-cycles` must stay `0` with `handdm`: a non-zero value is refused at validation time (`handdm ... does not support trace feedback`).
 - `--refinement-prior dm_phifom` is accepted with `minirefmac` as an approximation: the in-house engine uses the DM phase/FOM columns as an MLHL phase prior and refines the phases as well, instead of restraining them. The refinement report records `phase_prior.mode: mlhl_prior` and `approximation: true`.
 
-`/path/to/oasis-refine` must contain `minirefmac/cli.py` and `minirefmac/data/monlib_bundle.zip` (the bundled monomer-restraint dictionary, ~48 MB). Check it with `python check_install.py` inside that directory; it prints `RESULT : PASS`.
+For a source checkout, `python check_install.py` from the OASIS-Refine root verifies the bundled monomer-restraint dictionary.
 
 ## 6. Reporting format (send back to the macOS side)
 

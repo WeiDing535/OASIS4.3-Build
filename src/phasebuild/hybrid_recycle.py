@@ -116,7 +116,8 @@ def recycle(mtz,native,model,sequence,output,rounds=5,refine_cycles=10,ccp4=None
  if not isinstance(rounds,int) or not 1<=rounds<=20:raise ValueError('Rounds must be 1..20')
  if not isinstance(refine_cycles,int) or not 1<=refine_cycles<=200:raise ValueError('REFMAC cycles must be 1..200')
  info=audit(mtz);_construction_phase_columns(info)
- root=resolve_runtime(ccp4,required=('cbuccaneer','refmac5'));library=root/'lib/data/reference_structures/reference-1tqw';binary=root/'bin/cbuccaneer'
+ required=('cbuccaneer',) if refine_engine=='minirefmac' else ('cbuccaneer','refmac5')
+ root=resolve_runtime(ccp4,required=required);library=root/'lib/data/reference_structures/reference-1tqw';binary=root/'bin/cbuccaneer'
  for suffix in ['.mtz','.pdb']:
   if not library.with_suffix(suffix).is_file():raise ValueError('Runtime training resource unavailable: '+str(library.with_suffix(suffix)))
  out=Path(output).resolve();out.mkdir(parents=True,exist_ok=False);previous=Path(model).resolve() if model is not None else None;current=Path(mtz).resolve();started=time.time()

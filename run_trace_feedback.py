@@ -54,7 +54,8 @@ def main():
     report.update(solvent_source='user' if cfg.get('dm_solvent') is not None else 'sequence_estimate',
         original_prior=fingerprint(prior),
         engine=(cfg.get('dm_engine') or 'parrot')+'-trace-feedback',
-        map_formula='FWT=|FP|*FOM, PHWT=PHIB from the final Parrot HL quartet; work reflections only',
+        map_formula=('OASIS-DM FWT/PHWT on work reflections' if cfg.get('dm_engine')=='handdm'
+                     else 'FWT=|FP|*FOM, PHWT=PHIB from the final Parrot HL quartet; work reflections only'),
         free_reflections_in_map=0)
     (out/'map_phases.json').write_text(json.dumps(report,indent=2)+'\n')
 

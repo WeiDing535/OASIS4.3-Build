@@ -40,7 +40,7 @@ def _find(name, runtime):
     raise ValueError(name+' was not found')
 
 
-def input_mtz(native, phase_map, destination, free_value=0):
+def input_mtz(native, phase_map, destination, free_value=0, *, use_dm_coefficients=False):
     """Merge native observations with the work-only DM phase/FOM columns.
 
     Every native row is kept so REFMAC can evaluate its own free set; phase and
@@ -52,19 +52,27 @@ def input_mtz(native, phase_map, destination, free_value=0):
     sig='SIGFP' if 'SIGFP' in nl else 'SIGF'
     d=gemmi.read_mtz_file(str(phase_map));d.ensure_asu();da=np.array(d);dl=d.column_labels()
     lookup={tuple(int(v) for v in row[:3]):row for row in da}
+    map_columns = [dl.index(c) for c in ('F', 'FWT', 'PHWT')] if use_dm_coefficients else []
     rows=[]
     for row in na:
         key=tuple(int(v) for v in row[:3]);match=lookup.get(key)
         f=row[nl.index(fp)];s=row[nl.index(sig)];flag=row[nl.index('FreeR_flag')]
         if not np.isfinite([f,s,flag]).all() or min(f,s)<=0:continue
         if flag==free_value or match is None:
-            rows.append([*key,f,s,flag,float('nan'),float('nan')]);continue
+            rows.append([*key,f,s,flag]+[float('nan')]*(4 if use_dm_coefficients else 2));continue
         ph=match[dl.index('PHIB')];fom=match[dl.index('FOM')]
         if not np.isfinite([ph,fom]).all():continue
-        rows.append([*key,f,s,flag,ph,fom])
+        row = [*key, f, s, flag, ph, fom]
+        if use_dm_coefficients:
+            observed, fwt, phwt = match[map_columns]
+            row.extend([fwt * f / observed, phwt] if observed > 0 else [np.nan, np.nan])
+        rows.append(row)
     m=gemmi.Mtz(with_base=True);m.spacegroup=n.spacegroup;m.set_cell_for_all(n.cell);m.add_dataset('build')
     for label,kind in [('FP','F'),('SIGFP','Q'),('FreeR_flag','I'),('PHIB','P'),('FOM','W')]:
         m.add_column(label,kind)
+    if use_dm_coefficients:
+        m.add_column('FWT', 'F')
+        m.add_column('PHWT', 'P')
     m.set_data(np.asarray(rows,np.float32));m.write_to_file(str(destination))
     return {'rows':len(rows),'free_value':free_value}
 
@@ -137,7 +145,7 @@ def _refmac_keywords(labin_phase, hklin, xyzin, hklout, xyzout, title):
 
 def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         resolve_cycles=2.0, jobs=1, timeout=21600, refine_engine='refmac',
-        minirefmac_root=None):
+        minirefmac_root=None, use_dm_coefficients=False):
     """Run an in-package equivalent of CCP4's buccaneer_pipeline.
 
     Only the bundled ``cbuccaneer`` and ``refmac5`` executables are used, with the
@@ -149,14 +157,13 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
     ``refine_engine='minirefmac'`` replaces REFMAC with the in-house refinement
     engine. Two protocol differences follow from that engine and are recorded in
     the report: the first round uses the DM phase/FOM columns as an MLHL phase
-    prior instead of REFMAC's fixed phase restraint, and the later rounds build
-    from FWT/PHWT only, because the in-house engine does not emit the combined HL
-    columns that the REFMAC route produces.
+    prior, and the later rounds build from refined FWT/PHWT and a combined
+    phase quartet derived by the adapter.
     """
     native=Path(native).resolve();phase_map=Path(phase_map).resolve()
     out=Path(output).resolve();out.mkdir(parents=True,exist_ok=True)
     work=out/'build_input.mtz'
-    staged=input_mtz(native,phase_map,work,free_value)
+    staged=input_mtz(native,phase_map,work,free_value,use_dm_coefficients=use_dm_coefficients)
     buccaneer=_find('cbuccaneer',runtime)
     refmac=None if refine_engine=='minirefmac' else _find('refmac5',runtime)
     reference=(Path(runtime)/'lib/data/reference_structures/reference-1tqw').resolve()
@@ -172,6 +179,8 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         build_pdb=folder/'build.pdb'
         if cycle==1:
             text=BUCCANEER_1ST.format(mtzin=current,pdbout=build_pdb,**flags)
+            if use_dm_coefficients:
+                text += 'colin-fc FWT,PHWT\n'
         else:
             text=BUCCANEER_NTH.format(mtzin=current,pdbin=previous,pdbout=build_pdb,**flags)
         log=folder/'buccaneer.log'
@@ -180,9 +189,12 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
                 stderr=subprocess.STDOUT,env=env,cwd=folder,timeout=timeout)
         if done.returncode or not build_pdb.is_file():
             raise RuntimeError('cbuccaneer failed in cycle %d; see %s'%(cycle,log))
+        if not any(model.count_atom_sites() for model in gemmi.read_structure(str(build_pdb))):
+            raise RuntimeError('Buccaneer built an empty model in cycle %d; see %s' % (cycle, log))
         refine_mtz=folder/'refine.mtz';refine_pdb=folder/'refine.pdb'
         if refine_engine=='minirefmac':
-            stats=_minirefmac_cycle(current,build_pdb,folder,free_value,minirefmac_root,
+            # Keep the builder's rescaled map separate from measured F/sigma.
+            stats=_minirefmac_cycle(work,build_pdb,folder,free_value,minirefmac_root,
                                      timeout,phase_prior=(cycle==1))
         else:
             labin=('  PHIB=PHIB FOM=FOM' if cycle==1 else
@@ -209,7 +221,8 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         'inputs':{k:fingerprint(v) for k,v in [('native',native),('phase_map',phase_map),('sequence',sequence)]},
         'staged':staged,'primary_model':fingerprint(out/'primary_model.cif'),
         'primary_metric':{'cycle':int(cycles),'r_work':last['r_work'],'r_free':last['r_free'],
-                          'bond_rmsd_angstrom':None,'angle_rmsd_degrees':None},
+                          'bond_rmsd_angstrom':last.get('bond_rmsd_angstrom'),
+                          'angle_rmsd_degrees':last.get('angle_rmsd_degrees')},
         'cycles':rows,'residues_built':residues,'free_flags_preserved':True,
         'selection':'fixed final build/refine cycle; no Rfree used',
         'scope':'Same builder protocol as the reference route; only the input phases differ',
@@ -221,7 +234,7 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         report['protocol_differences']=[
             'Round 1 uses the DM phase/FOM columns as an MLHL phase prior; the REFMAC route uses a fixed phase restraint.',
             'The in-house engine does not emit the REFMAC combined phase quartet, so the adapter derives PHCOMB and HLACOMB..HLDCOMB from the refined phase and figure of merit before the next build round.',
-            'The in-house engine rescales the observed amplitudes onto the model scale; the REFMAC route keeps them on the observation scale.']
+            'The next build receives model-scale amplitudes and map coefficients. Each refinement starts from the original observations.']
     (out/'hybrid_report.json').write_text(json.dumps(report,indent=2)+'\n')
     return report
 
@@ -236,7 +249,7 @@ def _minirefmac_cycle(current, build_pdb, folder, free_value, root, timeout, pha
     shutil.copyfile(sub/'refined.mtz',folder/'refine.mtz')
     shutil.copyfile(sub/'refined.pdb',folder/'refine.pdb')
     final=report['statistics']['final']
-    return {'r_work':final['r_work'],'r_free':final['r_free']}
+    return {key: final[key] for key in ('r_work', 'r_free', 'bond_rmsd_angstrom', 'angle_rmsd_degrees')}
 
 
 def _refmac_final(log):

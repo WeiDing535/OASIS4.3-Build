@@ -77,6 +77,8 @@ def make_plan(config, project, python=None, inspect=True):
         # The external DM engines only matter for the P+ routes; likelihood/pplus
         # run their own legacy DM engine, so the choice is nominal and feedback is disabled.
         cfg['feedback_cycles']=0
+    if cfg.get('dm_engine')=='handdm' and 'feedback_cycles' not in config:
+        cfg['feedback_cycles']=0
     if 'explore' not in config:cfg['explore']=False # never silently migrate saved single-run configs
     explore=cfg.pop('explore');workers=cfg.pop('explore_workers')
     if not isinstance(explore,bool):raise ValueError('multi-workflow exploration option must be a boolean')

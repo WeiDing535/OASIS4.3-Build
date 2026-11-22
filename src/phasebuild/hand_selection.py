@@ -115,6 +115,7 @@ def dm_parrot(cfg,out,solvent):
         solvent_fraction=float(solvent),free_value=cfg['free_value'],
         cycles=int(cfg.get('dm_cycles',40)),feedback_cycles=0,
         executable=cfg.get('dm_executable') or None,dm_engine=engine,
+        mask_radius=cfg.get('dm_mask_radius',3.0),anisotropy=cfg.get('dm_anisotropy',True),
         handdm_script=cfg.get('handdm_script') or '',handdm_hist_lib=cfg.get('handdm_hist_lib') or '')
     label='CCP4 Parrot (external)' if engine!='handdm' else 'handdm (in-house)'
     dump(out/'map_phases.json',{'phase_method':'pplus_bundled','dm_engine':label,

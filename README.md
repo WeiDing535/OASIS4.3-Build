@@ -44,28 +44,28 @@ The source distribution ships no 3.5 GB third-party runtime. The CCP4 engines ne
 
 ### (c) In-house engines (optional, no CCP4 needed for these stages)
 
-Two self-contained engines can replace the CCP4 density-modification and refinement steps. They are **opt-in**: the default configuration still runs the external CCP4 Parrot and REFMAC, so existing reference results are unchanged and no engine ever takes over silently.
-
-| Stage | External (default) | In-house | Selected with |
-| --- | --- | --- | --- |
-| Density modification | CCP4 Parrot (`cparrot`) | `handdm` (in-house density modification) | `--dm-engine handdm` |
-| Model refinement | CCP4 REFMAC (`refmac5`) | `minirefmac` (in-house ML refinement) | `--refine-engine minirefmac` |
+Install OASIS-DM and OASIS-Refine in the Python environment used to launch OASIS4.3-Build. The versions below are the ones used for the integration tests.
 
 ```bash
-python -u run_sad_to_model.py \
-  --method pplus_bundled --dm-engine handdm --refine-engine minirefmac \
-  --handdm-script /path/to/oasis-dm/src/handdm_v2.py \
-  --minirefmac-root /path/to/oasis-refine \
-  ... (the remaining arguments are unchanged)
+python -m pip install \
+  "git+https://github.com/WeiDing535/oasis-dm.git@ef08036bd09cb1ca8dca8fe0cb834e03cf326a78" \
+  "git+https://github.com/WeiDing535/OASIS-Refine.git@5453e1a66b2518d844df449fd94e6da72a30a59d"
 ```
 
-Blank `--handdm-script` / `--handdm-hist-lib` / `--minirefmac-root` search the standard deployment locations. Both engines run inside the OASIS interpreter, so no extra installation is required; `minirefmac` carries its own monomer-restraint dictionary.
+| Stage | CCP4 engine | OASIS replacement | CLI option |
+| --- | --- | --- | --- |
+| Density modification | Parrot (`cparrot`) | OASIS-DM | `--dm-engine handdm` |
+| Model refinement | REFMAC (`refmac5`) | OASIS-Refine | `--refine-engine minirefmac` |
 
-Protocol differences are enforced rather than silently absorbed:
+For a `pplus_bundled` SAD run, add `--dm-engine handdm --refine-engine minirefmac --feedback-cycles 0` to the usual input arguments. In the desktop application, select OASIS-DM and OASIS-Refine in the two engine menus. The existing CCP4 engines remain the defaults for reproducing historical runs.
 
-- `handdm` cannot combine a partial model with its map, so `--feedback-cycles` must be `0` with this engine; the request is refused instead of running a loop that would not do what it claims.
+OASIS-DM ships its histogram library and OASIS-Refine ships its monomer restraints. For source checkouts, `--handdm-script` accepts the repository-root `handdm_v2.py` and `--minirefmac-root` accepts the OASIS-Refine checkout root. Use `--handdm-hist-lib` to supply a custom histogram library.
+
+The in-house route uses the following protocol:
+
+- OASIS-DM runs density modification on work reflections with `--feedback-cycles 0`. Buccaneer receives its `FWT/PHWT` map coefficients.
 - `minirefmac` has no equivalent of the audited fixed-phase-prior refiner. With `--refinement-prior dm_phifom` it uses the DM phase/FOM columns as an MLHL phase prior instead — an approximation, because the in-house engine refines the phases with the prior while REFMAC restrains them. The refinement report records the difference.
-- The REFMAC `WEIGHT MATRIX` pilot is unavailable with `minirefmac`; the engine's declared default restraint weight is used and the calibration record says so.
+- OASIS-Refine fixes the initial work-set weight and writes the requested final cycle. R-free is reported for evaluation.
 
 Model building (CCP4 Buccaneer) and phasing (CCP4 Phaser) still need the user-supplied CCP4 install.
 

@@ -9,10 +9,10 @@ Input: a work-only MTZ (FP/SIGFP + FreeR_flag) plus the experimental HL quartet.
 Output: an MTZ carrying F/SIGF/FWT/PHWT/PHIB/FOM/HLA..HLD, the schema the rest of
 the pipeline consumes. The free set is never passed to the modifier.
 """
+from importlib.util import find_spec
 from pathlib import Path
 import json
 import os
-import shutil
 import subprocess
 import sys
 import gemmi
@@ -29,12 +29,14 @@ DEFAULT_HIST_LIBS = (
 
 
 def locate(script=None, runtime=None):
-    """Return a usable handdm_v2.py path, else raise with a clear message."""
+    """Return an explicit script path, or None for the installed oasis_dm module."""
     if script:
-        path = Path(script).expanduser()
+        path = Path(script).expanduser().resolve()
         if path.is_file():
             return str(path)
         raise ValueError('Configured handdm script is not a file: ' + str(path))
+    if find_spec('oasis_dm') is not None:
+        return None
     if runtime:
         candidate = Path(runtime) / 'handdm_v2.py'
         if candidate.is_file():
@@ -42,7 +44,7 @@ def locate(script=None, runtime=None):
     for base in DEFAULT_SCRIPTS:
         if Path(base).is_file():
             return base
-    raise ValueError('handdm engine was not found; set --handdm-script to handdm_v2.py')
+    raise ValueError('Install oasis-dm in the OASIS Python environment or set --handdm-script to handdm_v2.py')
 
 
 def _hist_lib(explicit=None):
@@ -100,6 +102,7 @@ def _stage_input(work_mtz, hl_mtz, destination):
     src = gemmi.read_mtz_file(str(hl_source))
     src.ensure_asu()
     src_labels = src.column_labels()
+    prior_phifom = [src_labels.index(c) for c in ('PHIB', 'FOM')] if {'PHIB', 'FOM'} <= set(src_labels) else None
     lookup = {tuple(int(v) for v in row[:3]): row for row in np.array(src)}
     rows = []
     for row in np.array(work):
@@ -108,10 +111,14 @@ def _stage_input(work_mtz, hl_mtz, destination):
         if other is None:
             continue
         hl = [other[src_labels.index(c)] for c in quartet]
-        phase, fom = _hl_to_phifom(np.asarray([hl]))
-        free = row[labels.index(free_label)] if free_label else 0
+        if prior_phifom is not None:
+            phase, fom = other[prior_phifom]
+        else:
+            phases, foms = _hl_to_phifom(np.asarray([hl]))
+            phase, fom = phases[0], foms[0]
+        free = row[labels.index(free_label)] if free_label else np.nan
         rows.append(list(h) + [row[labels.index(fp_label)], row[labels.index(sig_label)],
-                               float(phase[0]), float(fom[0]), *hl, free])
+                               float(phase), float(fom), *hl, free])
     if not rows:
         raise ValueError('No work reflections shared with the HL prior')
     m = gemmi.Mtz(with_base=True)
@@ -203,14 +210,17 @@ def run(work_mtz, hl_mtz, output_mtz, solvent_fraction, *, cycles=20, mask_radiu
     # Prefer the interpreter running this pipeline: it already carries the
     # pinned gemmi/numpy/scipy stack that handdm needs.
     interpreter = os.environ.get('PHASEBUILD_PYTHON') or sys.executable or 'python3'
-    command = [interpreter, str(script),
-               '--mtzin', str(staged), '--mtzout', str(raw),
+    command = [interpreter, script] if script else [interpreter, '-m', 'oasis_dm']
+    command += ['--mtzin', str(staged), '--mtzout', str(raw),
                '--fo', 'FOBS', '--sigf', 'SIGFOBS', '--phib', 'PHIB', '--fom', 'FOM',
                '--hl', 'HLA,HLB,HLC,HLD', '--free', 'FreeR',
                '--free-marker', str(int(free_value)),
                '--solc', '%.10g' % solvent_fraction,
                '--cycles', str(total_cycles), '--max-cycles', str(total_cycles),
                '--stats', str(stats_path), '--tag', parent.name]
+    command += ['--radius', str(mask_radius), '--radius-min', str(mask_radius)]
+    if anisotropy:
+        command.append('--aniso')
     if hist:
         command += ['--hist-lib', hist]
     # The pipeline hands the engine work-only data, so no free reflections
@@ -239,18 +249,18 @@ def run(work_mtz, hl_mtz, output_mtz, solvent_fraction, *, cycles=20, mask_radiu
     stats = {}
     if stats_path.is_file():
         try:
-            stats = json.loads(stats_path.read_text())
+            stats = json.loads(stats_path.read_text(), parse_constant=lambda _: None)
         except (OSError, ValueError):
             stats = {}
-    return {'engine': 'handdm (in-house)', 'script': script, 'hist_lib': hist,
+    return {'engine': 'handdm (in-house)', 'script': script, 'module': None if script else 'oasis_dm', 'hist_lib': hist,
             'solvent_fraction': float(solvent_fraction),
             'mask_filter_radius': float(mask_radius),
-            'anisotropy_correction': False,
+            'anisotropy_correction': bool(anisotropy),
             'cycles': total_cycles,
             'partial_model_used': False,
             'partial_model_note': ('in-house engine ignores the feedback model; '
                                    'experimental HL prior used directly'),
-            'work_reflections': work_reflections, 'free_reflections_passed': 0,
+            'work_reflections': work_reflections, 'free_reflections_passed': free_rows,
             'free_reflections_in_input': free_rows,
             'early_stop_note': early_stop_note,
             'phase_source': 'original observation HL',

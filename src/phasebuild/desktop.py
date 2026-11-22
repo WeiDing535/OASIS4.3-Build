@@ -31,9 +31,9 @@ PROTOCOLS=[('','no parameter recipe'),('pplus_w8_weight','P+ · Wang8 + refineme
            ('pplus_w8','P+ · Wang8'),('pplus_w14','P+ · Wang14'),('stable_w14','stabilized P+ · Wang14')]
 RECIPES=[('pipeline','CCP4 Buccaneer/REFMAC pipeline (recommended)'),('ccp4','external CCP4 pipeline'),('legacy','legacy per-cycle pipeline')]
 ENGINES=[('parrot','CCP4 Parrot density modification (external engine)'),
-         ('handdm','handdm density modification (in-house engine, no CCP4 needed)')]
+         ('handdm','OASIS-DM')]
 REFINE_ENGINES=[('refmac','CCP4 REFMAC refinement (external engine)'),
-                ('minirefmac','minirefmac refinement (in-house engine, no CCP4 needed)')]
+                ('minirefmac','OASIS-Refine')]
 PRIORS=[('dm_phifom','density-modification phases + model amplitudes'),('original_sad','original SAD phases')]
 
 # key, title, kind, hint, options, only-methods
@@ -391,7 +391,7 @@ class App:
         build=self._section('model building and refinement')
         row=ttk.Frame(build);row.pack(fill='x',pady=2)
         self.build_model=self.tk.BooleanVar(value=True)
-        ttk.Checkbutton(row,text='Buccaneer model building + REFMAC refinement',variable=self.build_model).pack(side='left')
+        ttk.Checkbutton(row,text='Buccaneer model building and refinement',variable=self.build_model).pack(side='left')
         self.auto_hand=self.tk.BooleanVar(value=True)
         ttk.Checkbutton(row,text='automatic hand determination (try both hands, without R-free)',variable=self.auto_hand).pack(side='left',padx=12)
         for key in ESSENTIAL_GROUPS[2][1]:
@@ -565,6 +565,8 @@ class App:
         values['method']=self.method.get()
         values['dm_engine']=dict((label,key) for key,label in ENGINES).get(self.dm_engine.get(),'parrot')
         values['refine_engine']=dict((label,key) for key,label in REFINE_ENGINES).get(self.refine_engine.get(),'refmac')
+        if values['dm_engine']=='handdm':
+            values['feedback_cycles']=0
         values['building_recipe']=dict((label,key) for key,label in RECIPES).get(self.recipe.get(),'pipeline')
         values['refinement_prior']=dict((label,key) for key,label in PRIORS).get(self.prior.get(),'dm_phifom')
         values['build_model']=bool(self.build_model.get())

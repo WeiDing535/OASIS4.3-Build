@@ -194,7 +194,7 @@ def test_stage_plan_passes_the_refinement_engine_to_the_build_stage(tmp_path):
     (tmp_path / 'heavy').write_text('placeholder')
     runtime = tmp_path / 'runtime'
     (runtime / 'bin').mkdir(parents=True)
-    for name in ('phaser', 'cparrot', 'cbuccaneer', 'refmac5'):
+    for name in ('phaser', 'cbuccaneer'):
         path = runtime / 'bin' / name
         path.write_text('#!/bin/sh\nexit 0\n')
         path.chmod(0o755)
@@ -204,7 +204,7 @@ def test_stage_plan_passes_the_refinement_engine_to_the_build_stage(tmp_path):
     shutil.copyfile(tmp_path / 'heavy', library / 'reference-1tqw.pdb')
     cfg = _validate(tmp_path, method='pplus_bundled', build_model=True,
                     include_prior=False, runtime=str(runtime), input_columns=False,
-                    output=str(tmp_path / 'out'), refine_engine='minirefmac')
+                    output=str(tmp_path / 'out'), dm_engine='handdm', refine_engine='minirefmac')
     stages = stage_plan(cfg)
     build = [s for s in stages if s['id'] == 'build'][0]
     command = ' '.join(build['command'])
@@ -383,3 +383,33 @@ def test_work_only_input_disables_the_engine_early_stop(tmp_path, monkeypatch):
 def test_free_set_input_keeps_the_engine_early_stop(tmp_path, monkeypatch):
     command = _capture_handdm_command(tmp_path, monkeypatch, free_rows=300)
     assert '--no-auto-stop' not in command
+
+
+def test_oasis_dm_map_coefficients_reach_buccaneer_without_free_set(tmp_path):
+    from phasebuild import ccp4_pipeline, trace_feedback
+
+    work = tmp_path / 'native.mtz'
+    dm = tmp_path / 'dm.mtz'
+    final = tmp_path / 'final.mtz'
+    staged = tmp_path / 'build.mtz'
+    _write_mtz(work, [('F', 'F'), ('SIGF', 'Q'), ('FreeR_flag', 'I')],
+               [[1, 0, 0, 100, 10, 0], [2, 0, 0, 200, 20, 7]])
+    _write_mtz(dm, [('FWT', 'F'), ('PHWT', 'P'), ('PHIB', 'P'), ('FOM', 'W'),
+                    *[('HL' + c, 'A') for c in 'ABCD']],
+               [[1, 0, 0, 33, 70, 65, .8, 3, 1, 0, 0],
+                [2, 0, 0, 66, 30, 45, .5, 1, 1, 0, 0]])
+    trace_feedback.merge_phase_map(work, dm, final, free_value=7, preserve_coefficients=True)
+    ccp4_pipeline.input_mtz(work, final, staged, free_value=7, use_dm_coefficients=True)
+    mtz = gemmi.read_mtz_file(str(staged))
+    for label, value in [('FWT', 33), ('PHWT', 70), ('PHIB', 65), ('FOM', .8)]:
+        observed = mtz.column_with_label(label).array
+        assert observed[0] == pytest.approx(value)
+        assert np.isnan(observed[1])
+    assert list(mtz.column_with_label('FreeR_flag').array) == [0, 7]
+
+
+def test_refinement_reports_angle_rmsd_in_degrees():
+    report = {'cycles': [{'cycle': 1, 'rmsd_angle': .025, 'rmsd_angle_deg': 1.4324}]}
+    partition = {'usable_observations': 100, 'usable_free': 5,
+                 'observed_resolution_low': 40, 'observed_resolution_high': 2}
+    assert minirefmac_refine._statistics(report, partition)['final']['angle_rmsd_degrees'] == 1.4324

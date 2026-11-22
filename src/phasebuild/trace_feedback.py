@@ -59,7 +59,7 @@ def trace(work_mtz, phase_mtz, sequence, runtime, output_dir, *, resolution=2.0,
             'command_sha256':fingerprint(out/'model.pdb')['sha256']}
 
 
-def merge_phase_map(work_mtz, dm_mtz, destination, *, free_value=0):
+def merge_phase_map(work_mtz, dm_mtz, destination, *, free_value=0, preserve_coefficients=False):
     """Write the pipeline's 03_dm schema (F,SIGF,FWT,PHWT,PHIB,FOM,HL) work-only."""
     work=gemmi.read_mtz_file(str(work_mtz));work.ensure_asu()
     dm=gemmi.read_mtz_file(str(dm_mtz));dm.ensure_asu()
@@ -75,6 +75,11 @@ def merge_phase_map(work_mtz, dm_mtz, destination, *, free_value=0):
         f=row[work_labels.index(fp_label)];sig=row[work_labels.index(sig_label)]
         values=[match[dm_labels.index(c)] for c in quartet]
         if not np.isfinite(values).all():continue
+        if preserve_coefficients:
+            coeffs = [match[dm_labels.index(c)] for c in ('FWT', 'PHWT', 'PHIB', 'FOM')]
+            if np.isfinite(coeffs).all():
+                rows.append([*row[:3], f, sig, *coeffs, *values])
+            continue
         kappa=float(np.hypot(values[0],values[1]))
         if kappa<=0:fom=0.0
         elif kappa>30:fom=1.0
@@ -100,7 +105,10 @@ def run(work_mtz, prior_mtz, sequence, runtime, output, *, solvent_fraction, fre
     out=Path(output);out.mkdir(parents=True,exist_ok=True)
     if dm_engine=='handdm':
         from . import handdm_dm as engine_module
-        engine_kwargs=dict(script=handdm_script or None,hist_lib=handdm_hist_lib or None)
+        if feedback_cycles:
+            raise ValueError('The in-house handdm engine does not support trace feedback')
+        engine_kwargs=dict(script=handdm_script or None,hist_lib=handdm_hist_lib or None,
+                           free_value=free_value)
         engine_label='handdm (in-house)'
     else:
         from . import parrot_dm as engine_module
@@ -127,7 +135,8 @@ def run(work_mtz, prior_mtz, sequence, runtime, output, *, solvent_fraction, fre
             progress('feedback cycle %d: %d residues in %d fragments'%(cycle+1,traced['residues'],traced['fragments']))
         history.append(row)
     final=out/'map_phases.mtz'
-    merge_phase_map(merged,dm_path,final,free_value=free_value)
+    merge_phase_map(merged,dm_path,final,free_value=free_value,
+                    preserve_coefficients=dm_engine=='handdm')
     report={'engine':engine_label+'-trace-feedback','history':history,'final_map':str(final),
         'work_only':True,'free_reflections_in_map':0,'reference_coordinates_used':False,
         'shelxe_phases_used':False,'rfree_used_for_selection':False,

@@ -132,12 +132,12 @@ def validate(config, inspect=True):
         from . import parrot_dm
         # Fail closed: without a usable Parrot there is no engine to fall back to.
         cfg['dm_executable']=parrot_dm.locate(cfg.get('dm_executable') or None,cfg.get('runtime') or None)
-    if cfg['dm_engine']=='handdm':
+    if cfg['dm_engine']=='handdm' and (trusted or bundled):
         from . import handdm_dm
         # Fail closed: the in-house engine must be locatable before any stage runs.
         cfg['handdm_script']=handdm_dm.locate(cfg.get('handdm_script') or None,cfg.get('runtime') or None)
         cfg['handdm_hist_lib']=handdm_dm._hist_lib(cfg.get('handdm_hist_lib') or None) or ''
-    if cfg['refine_engine']=='minirefmac':
+    if cfg['refine_engine']=='minirefmac' and cfg['build_model']:
         from . import minirefmac_refine
         cfg['minirefmac_root']=minirefmac_refine.locate(cfg.get('minirefmac_root') or None)
     if optimized:
@@ -198,7 +198,10 @@ def validate(config, inspect=True):
     cfg.pop('_auto_dm_cycles',None)
     cfg['output']=str(Path(cfg['output']).expanduser().resolve())
     if cfg['build_model'] or cfg['auto_hand']:
-        cfg['runtime']=str(resolve_runtime(cfg.get('runtime') or None,required=('cbuccaneer','refmac5')))
+        required = ('cbuccaneer',)
+        if cfg['build_model'] and cfg['refine_engine']=='refmac':
+            required += ('refmac5',)
+        cfg['runtime']=str(resolve_runtime(cfg.get('runtime') or None,required=required))
         for suffix in ['.pdb','.mtz']:
             if not (Path(cfg['runtime'])/'lib/data/reference_structures'/('reference-1tqw'+suffix)).is_file():
                 raise ValueError('External construction reference unavailable')
@@ -297,7 +300,8 @@ def stage_plan(cfg, python=None):
         stages[1]['outputs'] += [str(phase/'frontend.json'),str(phase/'refined_heavy.pdb')]
         stages[2]['name']='external CCP4 Parrot density modification'
     if cfg.get('auto_hand') and cfg['method']=='pplus_bundled':
-        stages[1]['name']='two-hand P+ / Parrot density modification and work-set sequencing discrimination'
+        dm_label = 'OASIS-DM' if cfg.get('dm_engine')=='handdm' else 'Parrot'
+        stages[1]['name']='two-hand P+ / '+dm_label+' density modification and work-set sequencing discrimination'
         stages[1]['outputs'] += [str(phase/'hand_selection.json'),str(phase/'selected_native.mtz'),str(phase/'selected_sad.mtz')]
         stages[2]['name']='save density-modification result for the selected hand (verify cache)'
     if cfg.get('input_columns'):
@@ -312,6 +316,8 @@ def stage_plan(cfg, python=None):
                      '--native',str(hand/'selected_native.mtz') if scout else (str(phase/'selected_native.mtz') if cfg.get('auto_hand') else (str(prepare/'native.mtz') if cfg.get('input_columns') else cfg['native'])),
                      '--sequence',str(prepare/'building.fasta'),'--runtime',cfg['runtime'],
                      '--rounds',str(cfg['rounds']),'--free-value',str(cfg['free_value']),'--output',str(build)]
+        if cfg.get('dm_engine')=='handdm' and cfg['method'] in ('pplus_trust','pplus_bundled'):
+            pipeline_cmd.append('--use-dm-coefficients')
         if cfg.get('refine_engine','refmac')!='refmac':
             pipeline_cmd.extend(['--refine-engine',str(cfg['refine_engine'])])
             if cfg.get('minirefmac_root'):pipeline_cmd.extend(['--minirefmac-root',str(cfg['minirefmac_root'])])
@@ -331,7 +337,9 @@ def stage_plan(cfg, python=None):
 
 def source_identity():
     root=Path(__file__).resolve().parents[2]
-    files=list((root/'src').rglob('*.py'))+[root/'run_oasis_stage.py',root/'run_sad_to_model.py',root/'run_build_from_phases.py',root/'run_pplus_trust_stage.py',root/'run_hand_preselection.py']
+    files=list((root/'src').rglob('*.py'))+[root/name for name in (
+        'run_oasis_stage.py','run_sad_to_model.py','run_build_from_phases.py',
+        'run_pplus_trust_stage.py','run_hand_preselection.py','run_trace_feedback.py','run_build_pipeline.py')]
     return {str(p.relative_to(root)):fingerprint(p)['sha256'] for p in sorted(files)}
 
 
@@ -395,7 +403,20 @@ def _run_pipeline(config, resume=False, runner=None, progress=print):
         for key in ['observation_prior','composition_sequence']:
             if cfg[key]:inputs[key]=fingerprint(cfg[key])
     runtime=Path(cfg['runtime']) if cfg['build_model'] or cfg['method']=='pplus_bundled' else None
-    if runtime and (cfg['build_model'] or cfg['auto_hand']):inputs.update({name:fingerprint(runtime/'bin'/name) for name in ['cbuccaneer','refmac5']})
+    if runtime and (cfg['build_model'] or cfg['auto_hand']):
+        inputs['cbuccaneer']=fingerprint(runtime/'bin/cbuccaneer')
+    if runtime and cfg['build_model'] and cfg['refine_engine']=='refmac':
+        inputs['refmac5']=fingerprint(runtime/'bin/refmac5')
+    if cfg['dm_engine']=='handdm' and cfg['method'] in ('pplus_trust','pplus_bundled'):
+        if cfg['handdm_script']:
+            inputs['handdm_script']=fingerprint(cfg['handdm_script'])
+        else:
+            import oasis_dm
+            inputs['oasis_dm']=fingerprint(oasis_dm.__file__)
+        if cfg['handdm_hist_lib']:
+            inputs['handdm_hist_lib']=fingerprint(cfg['handdm_hist_lib'])
+    if cfg['build_model'] and cfg['refine_engine']=='minirefmac':
+        inputs['minirefmac_cli']=fingerprint(Path(cfg['minirefmac_root'])/'minirefmac/cli.py')
     if cfg['method']=='pplus_bundled':inputs['native_phaser']=fingerprint(runtime/'bin/phaser')
     # Lock exact resources too; replacement reference/dictionaries cannot silently
     # enter a resumed experiment. The complete runtime manifest is preferred.

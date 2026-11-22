@@ -9,6 +9,7 @@ the fixed-final-cycle selection policy.
 Output (inside ``output``): ``refined.pdb``, ``refined.mtz``, ``model.cif``,
 ``refinement_report.json``.
 """
+from importlib.util import find_spec
 from pathlib import Path
 import json
 import os
@@ -31,24 +32,30 @@ DEFAULT_ROOTS = (
 def locate(root=None):
     """Return a deployment root containing the minirefmac package."""
     if root:
-        path = Path(root).expanduser()
+        path = Path(root).expanduser().resolve()
         if (path / 'minirefmac' / 'cli.py').is_file():
             return str(path)
         raise ValueError('Configured minirefmac root lacks minirefmac/cli.py: ' + str(path))
+    spec = find_spec('minirefmac')
+    if spec is not None and spec.origin:
+        return str(Path(spec.origin).resolve().parent.parent)
     for base in DEFAULT_ROOTS:
         if (Path(base) / 'minirefmac' / 'cli.py').is_file():
             return base
-    raise ValueError('minirefmac engine was not found; set --minirefmac-root to its deployment root')
+    raise ValueError('Install OASIS-Refine in the OASIS Python environment or set --minirefmac-root to its deployment root')
 
 
 def _statistics(report, partition):
     cycles = []
     for row in report.get('cycles', ()):
+        angle = row.get('rmsd_angle_deg')
+        if angle is None and row.get('rmsd_angle') is not None:
+            angle = float(np.degrees(row['rmsd_angle']))
         cycles.append({'cycle': int(round(row.get('cycle', 0))),
                        'r_work': float(row.get('r_work', float('nan'))),
                        'r_free': float(row.get('r_free', float('nan'))),
                        'bond_rmsd_angstrom': row.get('rmsd_bond'),
-                       'angle_rmsd_degrees': row.get('rmsd_angle')})
+                       'angle_rmsd_degrees': angle})
     if not cycles:
         raise RuntimeError('minirefmac produced no refinement cycles')
     used_total = int(report.get('n_ref', partition['usable_observations']))
@@ -172,6 +179,7 @@ def refine(mtz_path, model_path, output, cycles=10, root=None, fp='F', sigfp='SI
                '--fp', fp, '--sigfp', sigfp, '--free', free,
                '--free-value', str(int(free_value)),
                '--ncyc', str(int(cycles)), '--maxiter', str(int(ncyc_maxiter)),
+               '--early-stop', 'off', '--no-keep-best', '--weight-mode', 'fixed',
                '--quiet']
     if phase_prior:
         command.append('--phase-prior')
@@ -180,12 +188,13 @@ def refine(mtz_path, model_path, output, cycles=10, root=None, fp='F', sigfp='SI
     env.update(OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1',
                VECLIB_MAXIMUM_THREADS='1')
     keywords = {'engine': 'minirefmac', 'ncyc': int(cycles), 'maxiter': int(ncyc_maxiter),
-                'fp': fp, 'sigfp': sigfp, 'free': free, 'free_value': int(free_value)}
+                'fp': fp, 'sigfp': sigfp, 'free': free, 'free_value': int(free_value),
+                'early_stop': 'off', 'keep_best': False, 'weight_mode': 'fixed'}
     report = {'version': __version__, 'engine': 'in-house-minirefmac',
               'model_input': fingerprint(model_path), 'reflections': partition,
               'root': root, 'command': command, 'keywords': keywords,
               'requested_cycles': cycles,
-              'selection': 'Fixed final cycle; Rfree never used for selection or early stopping.',
+              'selection': 'Fixed final cycle and initial work-set weight; Rfree only reported.',
               'scope': 'Native amplitudes, original free flags, no target reference or phase restraints. '
                        'In-house ML refinement with bundled monomer restraints. '
                        'These values are not a certified independent blind-test Rfree.'}
@@ -225,6 +234,9 @@ def refine(mtz_path, model_path, output, cycles=10, root=None, fp='F', sigfp='SI
         stats = _statistics(engine_report, partition)
         if stats['final']['cycle'] != cycles:
             raise RuntimeError('minirefmac did not complete the requested cycle count')
+        written = engine_report.get('written') or {}
+        if written.get('cycle', cycles) != cycles or engine_report.get('early_stopped'):
+            raise RuntimeError('minirefmac did not write the requested final cycle')
         output_mtz = gemmi.read_mtz_file(str(out / 'refined.mtz'))
         flag_audit = verify_free_flags(mtz, output_mtz, free, fp, sigfp)
         refined = gemmi.read_structure(str(out / 'refined.pdb'))
