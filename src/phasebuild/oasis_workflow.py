@@ -38,7 +38,7 @@ def defaults(project):
     runtime=default_runtime() or ''
     cfg=dict(DEFAULTS)
     cfg['method']='pplus_bundled'
-    cfg.update(dm_engine='handdm',dm_cycles=12,feedback_cycles=0,max_per_target=48,dm_solvent=0.5)
+    cfg.update(dm_engine='handdm',refine_engine='minirefmac',dm_cycles=12,feedback_cycles=0,max_per_target=48,dm_solvent=0.5)
     # Endpoint combination is left empty by default: equivalent to a single endpoint, determined by --feedback-cycles; when filled, the endpoint is selected by work-set R.
     cfg.update(feedback_endpoints='',dm_solvents='')
     cfg.update(sad='',native='',sequence='',heavy='',fpp='',runtime=runtime,
@@ -83,7 +83,7 @@ def make_plan(config, project, python=None, inspect=True):
     if not isinstance(explore,bool):raise ValueError('multi-workflow exploration option must be a boolean')
     if isinstance(workers,bool) or workers not in (1,2):raise ValueError('multi-workflow concurrency can only be 1 or 2')
     if explore and (cfg['method']!='pplus_bundled' or not cfg['build_model']):raise ValueError('multi-workflow exploration requires the P+ external engine version and model building enabled')
-    if cfg.pop('mode')!='sad_to_model':raise ValueError('OASIS4.3 only supports SAD → density modification → Buccaneer → REFMAC')
+    if cfg.pop('mode')!='sad_to_model':raise ValueError('OASIS4.3 only supports SAD → density modification → Buccaneer → refinement')
     if not isinstance(cfg['output'],str) or not cfg['output'].strip():raise ValueError('please provide a new output directory')
     outer=Path(cfg['output']).expanduser().resolve()
     if outer.exists():raise ValueError('output directory already exists, please select a new directory')
@@ -110,7 +110,7 @@ def make_plan(config, project, python=None, inspect=True):
         elif value is not None:command.extend(['--'+key.replace('_','-'),str(value)])
     checked.update(output=str(outer),mode='sad_to_model',explore=False,explore_workers=workers)
     if protocol is not None:checked['protocol']=protocol
-    return checked,[dict(name='OASIS4.3: phasing → density modification'+(' → Buccaneer → REFMAC' if checked['build_model'] else ' (model building not enabled)'),kind='sad_to_model',
+    return checked,[dict(name='OASIS4.3: phasing → density modification'+((' → Buccaneer → OASIS-Refine' if checked['refine_engine']=='minirefmac' else ' → Buccaneer → REFMAC') if checked['build_model'] else ' (model building not enabled)'),kind='sad_to_model',
                          output=str(outer/'00_sad_to_model'),command=command)]
 
 
@@ -195,15 +195,23 @@ def describe_plan(cfg):
                   native_work=partition['usable_work'],native_free=partition['usable_free'])
     protocol_extra=' P+ optimization additionally performs raw HL conditional-branch integration (1440 points), up to 100 updates; default KL=0.0005. When cleanup is enabled, only a unique complete chain may enter fixed 30 cycles, weight 0.005 post-refinement; when conditions are not met, the original final-cycle result is kept.' if cfg['method'] in ('pplus_trust','pplus_internal','pplus_bundled') else ''
     if cfg.get('auto_hand'):protocol_extra+=' within the same workflow, both hands are computed, each with a three-cycle work-set pilot build, and decided by unique sequencing residues and a clear advantage; when evidence is insufficient, both hands are kept and reported as undetermined, without selecting by Rfree.'
-    if cfg.get('refinement_prior')=='dm_phifom':protocol_extra+=' refinement uses frozen work-set density-modification phase/FOM approximate restraints, labeled as DM origin; raw SAD likelihood is saved separately and not presented as the same prior.'
+    using_oasis_refine = cfg.get('refine_engine') == 'minirefmac'
+    if cfg.get('refinement_prior')=='dm_phifom' and not using_oasis_refine:protocol_extra+=' refinement uses frozen work-set density-modification phase/FOM approximate restraints, labeled as DM origin; raw SAD likelihood is saved separately and not presented as the same prior.'
     if cfg.get('per_round_cleanup'):protocol_extra+=' before each refinement cycle, fragments are cleaned according to the fixed work-set DM map and unique sequence anchor; when gating conditions are not met, the original model for that cycle is kept, without deciding by Rfree.'
     if cfg.get('phase_blur_scale') is not None:protocol_extra+=' DM phase restraints use pre-declared SCBLUR=%g, BBLUR=%g; the original phase file is unchanged and phase angles are not rotated.'%(cfg['phase_blur_scale'],cfg['phase_blur_b'])
     if cfg.get('trust_partial_cleanup'):protocol_extra=protocol_extra.replace('only a unique complete chain may enter fixed 30 cycles, ','a unique complete chain or fragments satisfying partial-model gating may enter fixed 30 cycles, ')
-    if cfg.get('trust_work_weight'):protocol_extra=protocol_extra.replace('weight 0.005','fixed weight selected by work-set geometry gating (0.005–0.04)')
+    if using_oasis_refine:
+        protocol_extra=protocol_extra.replace('weight 0.005','the OASIS-Refine work-set weight')
+    elif cfg.get('trust_work_weight'):
+        protocol_extra=protocol_extra.replace('weight 0.005','fixed weight selected by work-set geometry gating (0.005–0.04)')
     if cfg.get('trust_stability'):protocol_extra+=' relationship-stability shrinkage is enabled; this is not independent-observation cross-validation.'
     if cfg['method']=='pplus_internal':protocol_extra+=' internal anomalous-difference likelihood and internal MLHL DM are approximate implementations, not equivalent replacements for Phaser/RESOLVE; the 27.42% from the previous external workflow does not apply to this mode.'
+    refine_protocol = ('OASIS-Refine: fixed work-set weight and fixed final cycle. ' if using_oasis_refine
+                       else 'REFMAC '+('frozen work-set DM phase/FOM approximate restraints' if cfg.get('refinement_prior')=='dm_phifom' else 'fixed raw SAD observed HL')+'; final-cycle result fixed. ')
+    if using_oasis_refine and cfg.get('refinement_prior')=='dm_phifom':
+        refine_protocol += 'DM phase/FOM can enter the MLHL likelihood as a prior. '
     return dict(stages=stage_plan(values),effective_options=active,sample_warnings=sample['warnings'],
-                fixed_protocol=('Buccaneer: 3 cycles in the first round, 2 cycles in each subsequent round; single-threaded; REFMAC '+('frozen work-set DM phase/FOM approximate restraints' if cfg.get('refinement_prior')=='dm_phifom' else 'fixed raw SAD observed HL')+'; final-cycle result fixed.'+protocol_extra) if active['build_model'] else
+                fixed_protocol=('Buccaneer: 3 cycles in the first round, 2 cycles in each subsequent round; single-threaded. '+refine_protocol+protocol_extra) if active['build_model'] else
                 'Buccaneer / REFMAC not enabled: the workflow ends after density modification, without checking or calling the model-building refinement engine; phasing results, pure-observation HL, final phases, FOM, and logs are kept separately.')
 
 
@@ -331,7 +339,8 @@ def collect_results(directory):
             number=row.get('cycle')
             metrics.append(dict(stage='cycle %s'%number,round=number,r_work=row.get('r_work'),r_free=row.get('r_free'),
                 cycles=row.get('refmac_cycles'),free_preserved=build_report.get('free_flags_preserved'),
-                engine='Buccaneer + REFMAC',model=str((pipe/'05_build/primary_model.cif').relative_to(root))))
+                engine=('Buccaneer + OASIS-Refine' if build_report.get('refinement_engine')=='in-house minirefmac'
+                        else 'Buccaneer + REFMAC'),model=str((pipe/'05_build/primary_model.cif').relative_to(root))))
     else:
         for number in range(1,(cfg.get('rounds',0) if building else 0)+1):
             folder=pipe/'05_build'/('round_%02d_refine'%number)

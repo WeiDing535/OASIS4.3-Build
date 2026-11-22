@@ -138,6 +138,8 @@ def validate(config, inspect=True):
         cfg['handdm_script']=handdm_dm.locate(cfg.get('handdm_script') or None,cfg.get('runtime') or None)
         cfg['handdm_hist_lib']=handdm_dm._hist_lib(cfg.get('handdm_hist_lib') or None) or ''
     if cfg['refine_engine']=='minirefmac' and cfg['build_model']:
+        if cfg['per_round_cleanup'] or cfg['phase_blur_scale'] is not None:
+            raise ValueError('Per-round cleanup and phase confidence correction require --refine-engine refmac')
         from . import minirefmac_refine
         cfg['minirefmac_root']=minirefmac_refine.locate(cfg.get('minirefmac_root') or None)
     if optimized:
@@ -197,9 +199,9 @@ def validate(config, inspect=True):
         if len(read_sequences(cfg['sequence']))!=1:raise ValueError('Per-round cleanup requires one sequence record')
     cfg.pop('_auto_dm_cycles',None)
     cfg['output']=str(Path(cfg['output']).expanduser().resolve())
-    if cfg['build_model'] or cfg['auto_hand']:
+    if cfg['build_model'] or cfg['auto_hand'] or cfg['feedback_cycles']:
         required = ('cbuccaneer',)
-        if cfg['build_model'] and cfg['refine_engine']=='refmac':
+        if (cfg['build_model'] and cfg['refine_engine']=='refmac') or cfg['feedback_cycles']:
             required += ('refmac5',)
         cfg['runtime']=str(resolve_runtime(cfg.get('runtime') or None,required=required))
         for suffix in ['.pdb','.mtz']:
@@ -401,9 +403,9 @@ def _run_pipeline(config, resume=False, runner=None, progress=print):
         for key in ['observation_prior','composition_sequence']:
             if cfg[key]:inputs[key]=fingerprint(cfg[key])
     runtime=Path(cfg['runtime']) if cfg['build_model'] or cfg['method']=='pplus_bundled' else None
-    if runtime and (cfg['build_model'] or cfg['auto_hand']):
+    if runtime and (cfg['build_model'] or cfg['auto_hand'] or cfg['feedback_cycles']):
         inputs['cbuccaneer']=fingerprint(runtime/'bin/cbuccaneer')
-    if runtime and cfg['build_model'] and cfg['refine_engine']=='refmac':
+    if runtime and ((cfg['build_model'] and cfg['refine_engine']=='refmac') or cfg['feedback_cycles']):
         inputs['refmac5']=fingerprint(runtime/'bin/refmac5')
     if cfg['dm_engine']=='handdm' and cfg['method'] in ('pplus_trust','pplus_bundled'):
         if cfg['handdm_script']:
@@ -439,8 +441,16 @@ def _run_pipeline(config, resume=False, runner=None, progress=print):
             for item in saved['artifacts']:
                 if fingerprint(item['path'])!=item:raise ValueError('Checkpoint artifact changed: '+item['path'])
     else:
+        used_runtime = runtime_info(runtime) if runtime else None
+        if used_runtime:
+            used_runtime['external_engines'] = [
+                label for key, label in [('native_phaser', 'Phaser'), ('cbuccaneer', 'Buccaneer'), ('refmac5', 'REFMAC')]
+                if key in inputs
+            ]
+            if cfg['dm_engine']=='parrot' and cfg['method'] in ('pplus_trust','pplus_bundled'):
+                used_runtime['external_engines'].append('Parrot')
         state=dict(engine='oasis-sad-to-model',status='running',config=cfg,inputs=inputs,sources=sources,
-                   completed=[],created=time.time(),runtime=runtime_info(runtime) if runtime else None,environment=environment,
+                   completed=[],created=time.time(),runtime=used_runtime,environment=environment,
                    scope='SAD and DM use working reflections only; original flags unchanged. Later model-derived maps are not certified work-only; Rfree is not an independent end-to-end blind score.')
     def save():
         state['updated']=time.time();temp=state_path.with_suffix('.tmp');temp.write_text(json.dumps(state,indent=2,allow_nan=False)+'\n');temp.replace(state_path)

@@ -18,7 +18,7 @@ OASIS4.3 chains SAD phasing, density modification (DM) and automated model build
 
 | Phasing method | Density modification | Downstream |
 | --- | --- | --- |
-| Bundled P+ (`pplus_bundled`, default) | OASIS-DM | Buccaneer building + REFMAC refinement |
+| Bundled P+ (`pplus_bundled`, default) | OASIS-DM | Buccaneer building + OASIS-Refine |
 | Continuous SAD (`likelihood`) | MLHL-best | Seedless Buccaneer building + REFMAC observed-HL refinement |
 | Direct-method P+ | Legacy DM | Same |
 
@@ -37,13 +37,13 @@ conda env create -f environment.yml
 conda activate oasis43-unified
 ```
 
-The default full pipeline uses the optimized OASIS-DM release described below and a user-supplied CCP4 installation with `phaser`, `cbuccaneer`, `refmac5` and Buccaneer reference resources. For phasing + density modification only, add `--no-build-model`; no external building engine is then needed. The source distribution includes no CCP4 runtime.
+The default full pipeline uses OASIS-DM, OASIS-Refine and a user-supplied CCP4 installation with `phaser`, `cbuccaneer` and Buccaneer reference resources. For phasing + density modification only, add `--no-build-model`; no external building engine is then needed. The source distribution includes no CCP4 runtime.
 
 ### (b) Bring your own external engines (user-supplied, licensed CCP4)
 
 The source distribution ships no 3.5 GB third-party runtime. The CCP4 engines needed for the full pipeline must be supplied and licensed by the user; set the CCP4 root with `--ccp4-root` (the GUI field offers auto-detect). Select `--dm-engine parrot` for the historical route, which uses `cparrot` and REFMAC zero-cycle feedback. The historical dev17 portable runtime (`runtime/`, ~3.5 GB, with `cparrot`/`cbuccaneer`/`refmac5`/`phaser` and `density/`) was a restricted validation asset containing licensed third-party components; per upstream licences it is not publicly redistributable and is limited to internal or authorised channels. See [Linux testing](LINUX_TESTING.md).
 
-### (c) OASIS-DM and optional OASIS-Refine
+### (c) OASIS-DM and OASIS-Refine
 
 Install the optimized OASIS-DM checkout (commit `3eb89e3`) in the same Python
 environment as OASIS4.3-Build. The checkout includes `--map-update` and
@@ -53,10 +53,7 @@ environment as OASIS4.3-Build. The checkout includes `--map-update` and
 python -m pip install /path/to/optimized/oasis-dm
 ```
 
-New CLI and desktop runs use OASIS-DM for bundled P+ density modification.
-Use `--dm-engine parrot` or select Parrot in the desktop to reproduce the
-historical route. To select OASIS-Refine, install it and pass
-`--refine-engine minirefmac` or choose it in the refinement menu.
+New CLI and desktop runs use OASIS-DM for bundled P+ density modification and OASIS-Refine for refinement. Install OASIS-Refine in the same Python environment. Use `--refine-engine refmac` to select REFMAC or `--dm-engine parrot --refine-engine refmac` for both historical engines.
 
 ```bash
 python -m pip install "git+https://github.com/WeiDing535/OASIS-Refine.git@5453e1a66b2518d844df449fd94e6da72a30a59d"

@@ -26,7 +26,7 @@ Only per-experiment parameters are shown:
 - Sample and density modification: copy number, solvent content.
 - Model building and refinement: whether to build a model, auto hand determination, refinement engine, refinement rounds and cycles per round.
 
-The density-modification selector defaults to OASIS-DM. Install the optimized OASIS-DM checkout in the GUI's Python environment. CCP4 Parrot remains available for historical runs. The refinement selector defaults to REFMAC and also offers OASIS-Refine.
+The density-modification selector defaults to OASIS-DM. Install the optimized OASIS-DM checkout in the GUI's Python environment. CCP4 Parrot remains available for historical runs. The refinement selector defaults to OASIS-Refine and also offers REFMAC. Install OASIS-Refine in the GUI’s Python environment for the default building route.
 
 Remaining parameters (native data, observational priors, combined sequence, MTZ column names, free-set value, loop/sampling limits, P+ optimization constants, reference structure, runtime environment, feedback endpoint combination) are hidden by default. Check "Show Advanced Parameters" at the bottom to expand, grouped under "Input Details / Loops & Sampling / P+ Optimization / Run Resources & Endpoint Combination". They are calibration constants or run resources; defaults are normally fine. Hiding affects display only, not meaning or defaults. Detect external engine paths with "Detect"; if detection fails, enter the `--ccp4-root` directory manually.
 

@@ -264,7 +264,7 @@ GUI check points (focus of this update):
 
 ### 5.4 In-house engine check (optional, no CCP4 needed for these two stages)
 
-Install the engine revisions listed in the [OASIS-DM and OASIS-Refine setup](README.md#c-oasis-dm-and-optional-oasis-refine). Run the 6ZPP fixture with CCP4 Phaser and Buccaneer available under `PHASEBUILD_CCP4`.
+Install the engine revisions listed in the [OASIS-DM and OASIS-Refine setup](README.md#c-oasis-dm-and-oasis-refine). Run the 6ZPP fixture with CCP4 Phaser and Buccaneer available under `PHASEBUILD_CCP4`.
 
 ```bash
 export PHASEBUILD_PYTHON="$(command -v python)"

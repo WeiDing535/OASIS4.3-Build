@@ -92,7 +92,7 @@ class Controller:
     def detect_ccp4(self, value=None):
         """Return (root, message) for a best-effort host CCP4 discovery."""
         from .engine_paths import detect_ccp4
-        return detect_ccp4(value, required=('phaser', 'cbuccaneer', 'refmac5'))
+        return detect_ccp4(value, required=('phaser', 'cbuccaneer'))
 
     def plan(self, config):
         return self.workflow.make_plan(config,self.project)
@@ -398,7 +398,7 @@ class App:
             self._field(build,specs[key])
         row=ttk.Frame(build);row.pack(fill='x',pady=2)
         ttk.Label(row,text='refinement engine',width=26,anchor='w').pack(side='left')
-        self.refine_engine=self.tk.StringVar(value='refmac')
+        self.refine_engine=self.tk.StringVar(value=dict(REFINE_ENGINES)['minirefmac'])
         ttk.Combobox(row,textvariable=self.refine_engine,values=[label for _,label in REFINE_ENGINES],
                      state='readonly',width=30).pack(side='left')
         for key,title,values,var in [('building_recipe','build recipe',RECIPES,'recipe'),
@@ -564,7 +564,7 @@ class App:
             values['solvent_fraction']=None
         values['method']=self.method.get()
         values['dm_engine']=dict((label,key) for key,label in ENGINES).get(self.dm_engine.get(),'handdm')
-        values['refine_engine']=dict((label,key) for key,label in REFINE_ENGINES).get(self.refine_engine.get(),'refmac')
+        values['refine_engine']=dict((label,key) for key,label in REFINE_ENGINES).get(self.refine_engine.get(),'minirefmac')
         if values['dm_engine']=='handdm':
             values['feedback_cycles']=0
         values['building_recipe']=dict((label,key) for key,label in RECIPES).get(self.recipe.get(),'pipeline')

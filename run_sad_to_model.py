@@ -49,7 +49,7 @@ def build_parser():
     p.add_argument('--trust-stability',action=argparse.BooleanOptionalAction,default=False,help='Opt-in disjoint-relation stability shrinkage of genuine P+ updates')
     p.add_argument('--trust-partial-cleanup',action=argparse.BooleanOptionalAction,default=None,help='Work-map/sequence-anchored cleanup; enabled for new default runs')
     p.add_argument('--dm-engine',choices=['parrot','handdm'],default='handdm',help='Density-modification engine (default: OASIS-DM)')
-    p.add_argument('--refine-engine',choices=['refmac','minirefmac'],default='refmac',help='Refinement engine: external CCP4 REFMAC, or the in-house minirefmac engine')
+    p.add_argument('--refine-engine',choices=['refmac','minirefmac'],default='minirefmac',help='Refinement engine (default: OASIS-Refine)')
     p.add_argument('--handdm-script',default='',help='Explicit handdm_v2.py path; blank searches the standard deployment locations')
     p.add_argument('--handdm-hist-lib',default='',help='Explicit histogram library for handdm; blank searches the standard locations')
     p.add_argument('--minirefmac-root',default='',help='Explicit minirefmac deployment root; blank searches the standard locations')

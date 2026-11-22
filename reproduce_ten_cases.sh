@@ -60,7 +60,7 @@ COMMON=(
     --build-model --no-auto-hand --input-columns
     --building-recipe pipeline
     --no-canonical-dm-seed --no-per-round-cleanup
-    --dm-engine parrot --dm-solvent 0.5 --dm-mask-radius 3.0 --dm-anisotropy
+    --dm-engine parrot --refine-engine refmac --dm-solvent 0.5 --dm-mask-radius 3.0 --dm-anisotropy
     --trust-kl 0.0005 --trust-cleanup --no-trust-stability --trust-wang-radius 8.0
     --feedback-cycles 2 --trace-resolution 2.0 --feedback-endpoints 2,3
     --auto-fpp
@@ -143,7 +143,7 @@ run_case() {
     local cmd=(
         "$PY" -u "$RUNNER"
         "${COMMON[@]}"
-        --method "$METHOD" --dm-engine parrot
+        --method "$METHOD"
         --copies "$COPIES"
         --max-per-target "$MAXPT"
         --elements "$ELEMENTS" --wavelength "$WAVELENGTH" --fpp "$FPP"
