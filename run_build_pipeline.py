@@ -18,13 +18,14 @@ def main():
     p.add_argument('--free-value',type=int,default=0)
     p.add_argument('--refine-engine',choices=['refmac','minirefmac'],default='refmac',
                    help='Refinement engine: external CCP4 REFMAC, or the in-house minirefmac engine')
+    p.add_argument('--refine-b-scale',type=float)
     p.add_argument('--minirefmac-root',default='',help='Explicit minirefmac deployment root')
     p.add_argument('--use-dm-coefficients',action='store_true')
     a=p.parse_args()
     report=ccp4_pipeline.run(a.native,a.map,a.sequence,a.runtime,a.output,
         cycles=a.rounds,free_value=a.free_value,
         refine_engine=a.refine_engine,minirefmac_root=a.minirefmac_root or None,
-        use_dm_coefficients=a.use_dm_coefficients)
+        use_dm_coefficients=a.use_dm_coefficients, refine_b_scale=a.refine_b_scale)
     print(json.dumps({'status':report['status'],'primary_metric':report['primary_metric']}))
 
 

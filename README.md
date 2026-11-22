@@ -65,7 +65,7 @@ The in-house route uses the following protocol:
 
 - OASIS-DM runs 12 work-set cycles by default with complex difference updates and posterior map output. The initial Buccaneer pipeline build uses the posterior PHI/FOM columns and observed amplitudes.
 - `minirefmac` has no equivalent of the audited fixed-phase-prior refiner. With `--refinement-prior dm_phifom` it uses the DM phase/FOM columns as an MLHL phase prior instead — an approximation, because the in-house engine refines the phases with the prior while REFMAC restrains them. The refinement report records the difference.
-- OASIS-Refine fixes the initial work-set weight and writes the requested final cycle. R-free is reported for evaluation.
+- OASIS-Refine fixes the initial work-set weight and writes the requested final cycle. R-free is reported for evaluation. With a checkout that supports `--b-scale`, pass `--refine-b-scale 2.5` to use the smaller B-factor optimizer scale tested on the insulin dataset.
 
 Model building (CCP4 Buccaneer) and phasing (CCP4 Phaser) still need the user-supplied CCP4 install.
 

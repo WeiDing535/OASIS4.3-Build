@@ -145,7 +145,7 @@ def _refmac_keywords(labin_phase, hklin, xyzin, hklout, xyzout, title):
 
 def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         resolve_cycles=2.0, jobs=1, timeout=21600, refine_engine='refmac',
-        minirefmac_root=None, use_dm_coefficients=False):
+        minirefmac_root=None, use_dm_coefficients=False, refine_b_scale=None):
     """Run an in-package equivalent of CCP4's buccaneer_pipeline.
 
     Only the bundled ``cbuccaneer`` and ``refmac5`` executables are used, with the
@@ -160,6 +160,7 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
     prior, and the later rounds build from refined FWT/PHWT and a combined
     phase quartet derived by the adapter.
     """
+    runtime=Path(runtime).expanduser().resolve()
     native=Path(native).resolve();phase_map=Path(phase_map).resolve()
     out=Path(output).resolve();out.mkdir(parents=True,exist_ok=True)
     work=out/'build_input.mtz'
@@ -195,7 +196,7 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         if refine_engine=='minirefmac':
             # Keep the builder's rescaled map separate from measured F/sigma.
             stats=_minirefmac_cycle(work,build_pdb,folder,free_value,minirefmac_root,
-                                     timeout,phase_prior=(cycle==1))
+                                     timeout,phase_prior=(cycle==1),b_scale=refine_b_scale)
         else:
             labin=('  PHIB=PHIB FOM=FOM' if cycle==1 else
                    '  HLA=HLACOMB HLB=HLBCOMB HLC=HLCCOMB HLD=HLDCOMB')
@@ -239,13 +240,13 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
     return report
 
 
-def _minirefmac_cycle(current, build_pdb, folder, free_value, root, timeout, phase_prior):
+def _minirefmac_cycle(current, build_pdb, folder, free_value, root, timeout, phase_prior, b_scale=None):
     """Refine one build round with the in-house engine and mirror the REFMAC outputs."""
     from .minirefmac_refine import refine
     sub=folder/'minirefmac'
     report=refine(str(current),str(build_pdb),sub,cycles=10,root=root,
                   fp='FP',sigfp='SIGFP',free='FreeR_flag',free_value=free_value,
-                  timeout=timeout,phase_prior=phase_prior)
+                  timeout=timeout,phase_prior=phase_prior,b_scale=b_scale)
     shutil.copyfile(sub/'refined.mtz',folder/'refine.mtz')
     shutil.copyfile(sub/'refined.pdb',folder/'refine.pdb')
     final=report['statistics']['final']

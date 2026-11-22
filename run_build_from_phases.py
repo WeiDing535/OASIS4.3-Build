@@ -32,6 +32,7 @@ def main(argv=None):
     parser.add_argument('--runtime')
     parser.add_argument('--refine-engine',choices=['refmac','minirefmac'],default='refmac',
                         help='Refinement engine: external CCP4 REFMAC, or the in-house minirefmac engine')
+    parser.add_argument('--refine-b-scale',type=float)
     parser.add_argument('--minirefmac-root',default='',help='Explicit minirefmac deployment root')
     parser.add_argument('--building-recipe',choices=['legacy','ccp4'],default='legacy')
     parser.add_argument('--work-round-guard',action='store_true',help='Keep final round unless work R deteriorates by more than 0.05 absolute')
@@ -70,6 +71,7 @@ def main(argv=None):
     report = hybrid_recycle.recycle(args.map, args.native, None, args.sequence, args.output,
         args.rounds, args.cycles, ccp4=args.runtime, build_semet=args.build_semet, progress=progress,building_recipe=args.building_recipe,free_value=args.free_value,work_round_guard=args.work_round_guard,
         refine_engine=args.refine_engine,minirefmac_root=args.minirefmac_root or None,
+        refine_b_scale=args.refine_b_scale,
         phase_prior_mtz=(args.phase_prior if (args.refine_engine=='minirefmac' and args.refinement_prior=='dm_phifom') else None))
     print(json.dumps(dict(event='building_complete', stage='complete',
                           primary_metric=report['primary_metric'],

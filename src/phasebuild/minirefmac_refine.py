@@ -129,7 +129,7 @@ def _hl_quartet(mtz_path, destination):
 
 def refine(mtz_path, model_path, output, cycles=10, root=None, fp='F', sigfp='SIGF',
            free='FreeR_flag', free_value=0, timeout=3600, ncyc_maxiter=10,
-           phase_prior=False, phase_prior_mtz=None):
+           phase_prior=False, phase_prior_mtz=None, b_scale=None):
     """Refine ``model_path`` against ``mtz_path`` with minirefmac.
 
     The free set is preserved and audited exactly as the REFMAC adapter does.
@@ -181,6 +181,8 @@ def refine(mtz_path, model_path, output, cycles=10, root=None, fp='F', sigfp='SI
                '--ncyc', str(int(cycles)), '--maxiter', str(int(ncyc_maxiter)),
                '--early-stop', 'off', '--no-keep-best', '--weight-mode', 'fixed',
                '--quiet']
+    if b_scale is not None:
+        command.extend(['--b-scale', str(b_scale)])
     if phase_prior:
         command.append('--phase-prior')
     env = dict(os.environ)
@@ -190,6 +192,8 @@ def refine(mtz_path, model_path, output, cycles=10, root=None, fp='F', sigfp='SI
     keywords = {'engine': 'minirefmac', 'ncyc': int(cycles), 'maxiter': int(ncyc_maxiter),
                 'fp': fp, 'sigfp': sigfp, 'free': free, 'free_value': int(free_value),
                 'early_stop': 'off', 'keep_best': False, 'weight_mode': 'fixed'}
+    if b_scale is not None:
+        keywords['b_scale'] = float(b_scale)
     report = {'version': __version__, 'engine': 'in-house-minirefmac',
               'model_input': fingerprint(model_path), 'reflections': partition,
               'root': root, 'command': command, 'keywords': keywords,

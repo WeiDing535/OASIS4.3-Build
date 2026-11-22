@@ -21,7 +21,7 @@ DEFAULTS = dict(copies='auto', phase_cycles=5, dm_cycles=5, rounds=5, cycles=10,
                 triplet_weight=.1, kmin=.03, max_neighbors=600, max_per_target=96, build_model=True,
                 observation_prior='', composition_sequence='', trust_kl=.0005, trust_cleanup=True, trust_stability=False, trust_partial_cleanup=False, trust_work_weight=False, trust_wang_radius=14., wavelength=None,
                 elements='', auto_fpp=False, native_labels='', input_columns=False, auto_hand=False, building_recipe='legacy',refinement_prior='original_sad',phase_blur_scale=None,phase_blur_b=None,canonical_dm_seed=False,per_round_cleanup=False,dm_engine='parrot',dm_solvent=None,dm_mask_radius=3.0,dm_anisotropy=True,feedback_cycles=0,trace_resolution=2.0,dm_executable='',fcalc='fc',
-                refine_engine='refmac',handdm_script='',handdm_hist_lib='',minirefmac_root='')
+                refine_engine='refmac',refine_b_scale=None,handdm_script='',handdm_hist_lib='',minirefmac_root='')
 
 
 def validate(config, inspect=True):
@@ -137,6 +137,12 @@ def validate(config, inspect=True):
         # Fail closed: the in-house engine must be locatable before any stage runs.
         cfg['handdm_script']=handdm_dm.locate(cfg.get('handdm_script') or None,cfg.get('runtime') or None)
         cfg['handdm_hist_lib']=handdm_dm._hist_lib(cfg.get('handdm_hist_lib') or None) or ''
+    b_scale=cfg['refine_b_scale']
+    if b_scale is not None:
+        if cfg['refine_engine']!='minirefmac':
+            raise ValueError('--refine-b-scale requires OASIS-Refine')
+        if isinstance(b_scale,bool) or not isinstance(b_scale,(int,float)) or not math.isfinite(b_scale) or b_scale<=0:
+            raise ValueError('Refinement B-factor optimizer scale must be positive and finite')
     if cfg['refine_engine']=='minirefmac' and cfg['build_model']:
         if cfg['per_round_cleanup'] or cfg['phase_blur_scale'] is not None:
             raise ValueError('Per-round cleanup and phase confidence correction require --refine-engine refmac')
@@ -277,6 +283,7 @@ def stage_plan(cfg, python=None):
     if cfg.get('refine_engine','refmac')!='refmac':
         build_cmd.extend(['--refine-engine',str(cfg['refine_engine'])])
         if cfg.get('minirefmac_root'):build_cmd.extend(['--minirefmac-root',str(cfg['minirefmac_root'])])
+        if cfg.get('refine_b_scale') is not None: build_cmd.extend(['--refine-b-scale', str(cfg['refine_b_scale'])])
     stages=[dict(id='prepare',name='input and original free set verification',directory=str(prepare),command=None,
                  outputs=[str(prepare/'sad.mtz'),str(prepare/'sad.json')]+([str(prepare/'building.fasta')] if cfg.get('build_model',True) else [])),
             dict(id='sad',name=('continuous SAD' if cfg['method']=='likelihood' else 'direct-method P+')+' phasing: save phasing results and observed HL separately',directory=str(phase),command=phase_cmd,
@@ -321,6 +328,7 @@ def stage_plan(cfg, python=None):
         if cfg.get('refine_engine','refmac')!='refmac':
             pipeline_cmd.extend(['--refine-engine',str(cfg['refine_engine'])])
             if cfg.get('minirefmac_root'):pipeline_cmd.extend(['--minirefmac-root',str(cfg['minirefmac_root'])])
+            if cfg.get('refine_b_scale') is not None: pipeline_cmd.extend(['--refine-b-scale', str(cfg['refine_b_scale'])])
         stages[4].update(name=('external CCP4 Buccaneer+REFMAC build cycles (same protocol as the reference workflow)'
                                if cfg.get('refine_engine','refmac')=='refmac'
                                else 'external CCP4 Buccaneer build cycles with in-house refinement'),

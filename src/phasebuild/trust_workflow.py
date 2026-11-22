@@ -215,7 +215,7 @@ def finish(cfg, output):
                         if not prior.is_file():raise RuntimeError('DM phase prior is unavailable: '+str(prior))
                     ref=refine_model(out/'input.mtz',out/'input.pdb',sub,cycles=30,engine='minirefmac',
                                      minirefmac_root=cfg.get('minirefmac_root') or None,timeout=3600,
-                                     phase_prior_mtz=prior)
+                                     phase_prior_mtz=prior,b_scale=cfg.get('refine_b_scale'))
                     stats=ref['statistics']
                     for name in ('refined.mtz','refined.pdb'):shutil.copyfile(sub/name,out/name)
                     shutil.copyfile(sub/'model.cif',out/'model.cif')
