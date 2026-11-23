@@ -33,6 +33,12 @@ INTERNAL_WORKFLOW = dict(method='pplus_internal', internal_dm_backend='handdm',
                          trust_cleanup=False, select_work_round=True, final_amplitude_refine=True)
 
 
+def resolve_public_method(method, observation_prior):
+    if method == 'pplus_external':
+        return 'pplus_trust' if observation_prior else 'pplus_bundled'
+    return method
+
+
 def _uses_phase_reference(cfg):
     if cfg['method'] == 'pplus_internal':
         return cfg.get('internal_dm_backend', 'mlhl') == 'mlhl' or cfg.get('auto_hand', False)

@@ -54,17 +54,23 @@ def make_plan(config, project, python=None, inspect=True):
     unknown=set(config)-set(cfg)
     if unknown:raise ValueError('unsupported configuration items in this version: '+', '.join(sorted(unknown)))
     cfg.update(config)
+    from .sad_pipeline import resolve_public_method
+    external=cfg['method']=='pplus_external'
+    if external:
+        cfg['method']=resolve_public_method(cfg['method'],cfg.get('observation_prior'))
+        cfg['internal_dm_backend']='mlhl'
+        if cfg['dm_solvent'] is None:cfg['dm_solvent']='auto'
     from .portfolio import PROTOCOLS
     protocol=(cfg.pop('protocol') or None) if 'protocol' in config else None
     if protocol is None:cfg.pop('protocol',None)
     elif protocol not in PROTOCOLS:raise ValueError('unknown computation mode: '+str(protocol))
     else:
-        if config.get('method','pplus_bundled')!='pplus_bundled':raise ValueError('P+ parameter scheme only applies to external P+; do not include protocol with other phasing methods')
+        if config.get('method','pplus_bundled') not in ('pplus_external','pplus_bundled'):raise ValueError('P+ parameter scheme only applies to external P+; do not include protocol with other phasing methods')
         cfg.update(PROTOCOLS[protocol])
         if cfg.get('trust_work_weight') and cfg['build_model']:
             cfg['trust_cleanup']=True
     if 'auto_hand' not in config:cfg['auto_hand']=False
-    if 'building_recipe' not in config:cfg['building_recipe']='legacy'
+    if 'building_recipe' not in config and not external:cfg['building_recipe']='legacy'
     if 'refinement_prior' not in config:cfg['refinement_prior']='original_sad'
     if 'auto_fpp' not in config and 'elements' not in config:
         cfg['auto_fpp']=False
@@ -74,7 +80,7 @@ def make_plan(config, project, python=None, inspect=True):
     if protocol is not None and not cfg['build_model']:cfg.update(trust_work_weight=False,trust_partial_cleanup=False)
     if 'method' not in config:cfg['method']='pplus_bundled' if protocol is not None else DEFAULTS['method'] # old saved configs retain their historical route
     for key in ('internal_dm_backend','refine_profile','select_work_round','final_amplitude_refine'):
-        if key not in config:
+        if key not in config and (not external or key=='internal_dm_backend'):
             cfg[key]=DEFAULTS[key]
     if 'trust_cleanup' not in config and cfg['internal_dm_backend']!='handdm':
         cfg['trust_cleanup']=DEFAULTS['trust_cleanup']
@@ -115,6 +121,7 @@ def make_plan(config, project, python=None, inspect=True):
         elif key=='build_model':command.append('--build-model' if value else '--no-build-model')
         elif key=='rank_fit':
             if value:command.append('--rank-fit')
+        elif key=='method' and external:command.extend(['--method','pplus_external'])
         elif value is not None:command.extend(['--'+key.replace('_','-'),str(value)])
     checked.update(output=str(outer),mode='sad_to_model',explore=False,explore_workers=workers)
     if protocol is not None:checked['protocol']=protocol

@@ -24,9 +24,9 @@ from .jobs import Jobs
 STATUS_NAMES={'queued':'queued','running':'running','stopping':'stopping','cancelled':'stopped',
               'failed':'failed','success':'completed','imported':'imported (view only)','interrupted':'interface interrupted'}
 IMPORTED_NOTE='imported existing results: read-only directory, will not be rerun; you can view the curve/table, export results, and save the model.'
-METHODS=[('pplus_internal','Internal P+ (default)'),('pplus_bundled','P+ external engine'),
-         ('pplus_trust','Phaser SAD + external P+'),('likelihood','continuous SAD'),('pplus','legacy direct-method P+')]
-METHOD_NAMES=dict(METHODS)
+METHODS=[('pplus_internal','Internal P+ (default)'),('pplus_external','External P+')]
+METHOD_NAMES=dict(METHODS,pplus_bundled='External P+ (run Phaser)',pplus_trust='External P+ (import Phaser HL)',
+                  likelihood='Continuous SAD',pplus='Legacy direct-method P+')
 PROTOCOLS=[('','no parameter recipe'),('pplus_w8_weight','P+ · Wang8 + refinement weight search (calibrated recipe)'),
            ('pplus_w8','P+ · Wang8'),('pplus_w14','P+ · Wang14'),('stable_w14','stabilized P+ · Wang14')]
 RECIPES=[('pipeline','CCP4 Buccaneer/REFMAC pipeline (recommended)'),('ccp4','external CCP4 pipeline'),('legacy','legacy per-cycle pipeline')]
@@ -45,8 +45,8 @@ FIELD_SPECS=[
  ('native','original observed MTZ (optional)','file','leave blank to use the SAD file and keep or create a free set.',None,None),
  ('elements','heavy-atom elements (required)','text','enter element names only, e.g. Se or Se,S; f″ is computed automatically.',None,None),
  ('wavelength','experimental SAD wavelength (Å, required)','float','actual acquisition wavelength; the program does not estimate it.',None,None),
- ('observation_prior','Phaser SAD likelihood-only MTZ','file','required for P+ optimization; downstream map or model phases are not allowed.',None,('pplus_trust',)),
- ('composition_sequence','explicit element composition sequence (optional)','file','write SeMet as (MSE); leave blank to use the model-building sequence.',None,('pplus_trust','pplus_internal','pplus_bundled')),
+ ('observation_prior','Original Phaser HL MTZ (optional)','file','Choose original Phaser SAD likelihood to import it. Leave blank to run Phaser.',None,('pplus_external',)),
+ ('composition_sequence','explicit element composition sequence (optional)','file','write SeMet as (MSE); leave blank to use the model-building sequence.',None,None),
  ('output','new output directory','output','the directory must not exist yet; all results are saved there.',None,None),
  ('copies','number of copies of the whole sequence file in the ASU','int','positive integer 1–100, or auto to determine from the FASTA header / Matthews (default); not the copy number of a single chain.',None,None),
  ('solvent_fraction','solvent fraction (leave blank to estimate)','optional','between 0 and 1; leave blank to estimate from sequence and cell.',None,None),
@@ -54,8 +54,8 @@ FIELD_SPECS=[
  ('dm_cycles','density-modification cycles','int','1–100; OASIS-DM defaults to 12.',None,None),
  ('rounds','Buccaneer / REFMAC rounds','int','1–20; default 5 rounds.',None,None),
  ('cycles','REFMAC refinement cycles per round','int','1–200; default 10 cycles per round.',None,None),
- ('trust_wang_radius','single-pipeline Wang mask radius (Å)','float','used only in single-pipeline mode; fixed at 14 / 8 Å in multi-pipeline mode.',None,('pplus_trust','pplus_bundled')),
- ('trust_kl','P+ optimization: KL cap per reflection','float','default 0.0005; must be greater than 0 and at most 0.05.',None,('pplus_trust','pplus_internal','pplus_bundled')),
+ ('trust_wang_radius','single-pipeline Wang mask radius (Å)','float','used only in single-pipeline mode; fixed at 14 / 8 Å in multi-pipeline mode.',None,('pplus_external',)),
+ ('trust_kl','P+ optimization: KL cap per reflection','float','default 0.0005; must be greater than 0 and at most 0.05.',None,None),
  ('max_per_target','relation cap per target','int','default 48; 0 means no truncation.',None,None),
  ('seed','random seed','int','0–2147483647; for reproducible random steps.',None,None),
  ('labels','SAD column mapping (leave blank to detect automatically)','text','mean values: f=FP,sigf=SIGFP,dano=DANO,sigdano=SIGDANO.',None,None),
@@ -493,7 +493,9 @@ class App:
 
     def _detect_ccp4(self,say=False):
         """Detect a complete CCP4 install and prefill runtime/reference paths."""
-        root,message=self.controller.detect_ccp4(method=self.method.get())
+        from .sad_pipeline import resolve_public_method
+        method=resolve_public_method(self.method.get(),self.fields['observation_prior']['var'].get().strip())
+        root,message=self.controller.detect_ccp4(method=method)
         if root:
             runtime=self.fields['runtime']['var']
             if not runtime.get().strip():
@@ -510,6 +512,8 @@ class App:
     # --------------------------------------------------------------- values
     def _fill(self,values,strict=True):
         method=values.get('method')
+        if method in ('pplus_trust','pplus_bundled'):
+            method='pplus_external'
         if method in dict(METHODS):
             self.method.set(method)
         recipe=dict(self.recipe_values).get(values.get('building_recipe'),None)
@@ -570,6 +574,7 @@ class App:
         values['method']=self.method.get()
         values['dm_engine']=dict((label,key) for key,label in ENGINES).get(self.dm_engine.get(),'handdm')
         if values['method']=='pplus_internal':
+            values['observation_prior']=''
             if values['dm_engine']=='parrot':
                 raise ValueError('Select external P+ to run CCP4 Parrot')
             values['internal_dm_backend']=values['dm_engine']
@@ -590,7 +595,7 @@ class App:
             values['select_work_round']=False
         values['auto_hand']=bool(self.auto_hand.get())
         protocol=dict((label,key) for key,label in PROTOCOLS).get(self.protocol.get(),'')
-        if protocol:
+        if protocol and values['method']=='pplus_external':
             values['protocol']=protocol
         else:
             values.pop('protocol',None)

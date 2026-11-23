@@ -31,8 +31,9 @@ def build_parser():
     p.add_argument('--labels',default='')
     p.add_argument('--build-model',action=argparse.BooleanOptionalAction,default=True,
                    help='Enable Buccaneer model building and refinement. --no-build-model stops after DM')
-    p.add_argument('--method',choices=['likelihood','pplus','pplus_trust','pplus_internal','pplus_bundled'],default=None,
-                   help='New-run default: internal P+ with OASIS-DM and OASIS-Refine')
+    p.add_argument('--method',choices=['pplus_internal','pplus_external','pplus_bundled','pplus_trust','likelihood','pplus'],
+                   metavar='{pplus_internal,pplus_external}',default=None,
+                   help='Internal P+ is the default. External P+ imports --observation-prior when supplied or runs Phaser')
     p.add_argument('--solvent-fraction',type=float)
     p.add_argument('--aoe',type=float,default=.5)
     p.add_argument('--triplet-weight',type=float,default=.1)
@@ -40,7 +41,7 @@ def build_parser():
     p.add_argument('--max-neighbors',type=int,default=600)
     p.add_argument('--max-per-target',type=int)
     p.add_argument('--rank-fit',action='store_true')
-    p.add_argument('--observation-prior',default='',help='Original pure Phaser SAD likelihood MTZ for pplus_trust')
+    p.add_argument('--observation-prior',default='',help='Optional original Phaser SAD likelihood MTZ for external P+')
     p.add_argument('--composition-sequence',default='',help='Optional matching sequence with explicit (MSE) residues')
     p.add_argument('--wavelength',type=float,default=None)
     p.add_argument('--trust-kl',type=float,default=.0005)
@@ -100,10 +101,15 @@ def main(argv=None):
     if args['copies']!='auto':
         try:args['copies']=int(args['copies'])
         except ValueError:p.error('--copies must be a positive integer or auto')
-    from phasebuild.sad_pipeline import INTERNAL_WORKFLOW,validate,stage_plan,run_pipeline
+    from phasebuild.sad_pipeline import INTERNAL_WORKFLOW,resolve_public_method,validate,stage_plan,run_pipeline
     new_default=args['method'] is None
-    if new_default:
+    external=args['method']=='pplus_external'
+    if external and args['dm_solvent'] is None:
+        args['dm_solvent']='auto'
+    if new_default or external:
         for key,value in INTERNAL_WORKFLOW.items():
+            if external and key in ('method','internal_dm_backend'):
+                continue
             if args.get(key) is None:
                 if key in ('refine_profile','select_work_round','final_amplitude_refine') and (
                         not args['build_model'] or args['building_recipe'] != 'pipeline' or
@@ -115,7 +121,8 @@ def main(argv=None):
                     final_amplitude_refine=False)
     for key,value in historical.items():
         if args[key] is None:args[key]=value
-    profile=args['method']=='pplus_bundled' and (bool(args['elements']) or args['auto_fpp'])
+    args['method']=resolve_public_method(args['method'],args['observation_prior'])
+    profile=not external and args['method']=='pplus_bundled' and (bool(args['elements']) or args['auto_fpp'])
     if args['auto_hand'] is None:args['auto_hand']=profile and args['build_model']
     if args['refinement_prior'] is None:args['refinement_prior']='dm_phifom' if profile else 'original_sad'
     if args['building_recipe'] is None:args['building_recipe']='pipeline' if profile else 'legacy'

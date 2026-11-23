@@ -11,7 +11,7 @@ Native desktop window (Tk, shipped with Python): no web server, no listening por
 ## Quick start
 
 1. Click "New Task" (or Cmd+N / Ctrl+N) to clear the previous form and suggest a new output directory; optionally set a task name at the top (e.g. "7E1D rerun") — it appears in the task record.
-2. On the left form choose a phasing method and fill in the experimental inputs: SAD data, heavy-atom model, sequence, anomalous element, wavelength.
+2. Choose **Internal P+** or **External P+** and fill in the experimental inputs. To import original Phaser SAD likelihood, choose External P+, expand **Show Advanced Parameters**, and select the original Phaser HL MTZ under **Input Details**. Leave that field blank to run Phaser.
 3. Make sure the output directory does not already exist.
 4. If needed, check "Show Advanced Parameters" to review the runtime environment, original free-set value and selected MTZ columns; click "Check Config".
 5. Review the steps on the "Run Plan" page, then click "Start Run".

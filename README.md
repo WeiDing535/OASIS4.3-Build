@@ -6,7 +6,7 @@ OASIS4.3 is a research pipeline for structural biology / crystallography: SAD ph
 >
 > - **R-free is not an end-to-end independent blind-test metric.** SAD and density modification exclude the original free set, but the downstream external map handoff and model refinement are not certified as work-set-only. R-free is an in-protocol reference, not an estimate of generalisation to unknown structures.
 > - **"10/10" means**: all ten cases complete the full pipeline under a fixed protocol, with R-free within ±5 percentage points of an independent reference. Some absolute R-free values remain high (e.g. 3O2E 42.64%, 7E1D 42.33%). It does not mean "ten high-quality structures solved".
-> - **Defaults and validation protocols.** The validation runs use case-specific settings. For example, 7TFQ uses `--method pplus_trust` with observational priors.
+> - **Defaults and validation protocols.** The validation runs use case-specific settings. For example, 7TFQ uses External P+ with an original Phaser observation likelihood.
 > - **External engines are user-supplied and licensed by the user.** The source distribution contains no Buccaneer / REFMAC / Parrot / CCP4 components and no bundled 3.5 GB runtime. Users obtain CCP4 and comply with its licence, specifying the install root via `--ccp4-root` (or the GUI field). The optional Parrot route uses REFMAC zero-cycle structure factors for trace/Fcalc feedback. The historical validation runtime contained licensed third-party components and was restricted to internal or authorised use; it is not publicly redistributable.
 > - This is a **research implementation requiring experimental validation**, not a calibrated commercial structure-determination tool.
 
@@ -19,9 +19,9 @@ OASIS4.3 chains SAD phasing, density modification (DM) and automated model build
 | Phasing method | Density modification | Downstream |
 | --- | --- | --- |
 | Internal P+ (`pplus_internal`, default) | OASIS-DM seeded with P+ phases and the original SAD HL likelihood | Buccaneer building + OASIS-Refine |
-| Bundled P+ (`pplus_bundled`) | OASIS-DM or Parrot | Buccaneer building + OASIS-Refine or REFMAC |
-| Continuous SAD (`likelihood`) | MLHL-best | Seedless Buccaneer building + REFMAC observed-HL refinement |
-| Direct-method P+ | Legacy DM | Same |
+| External P+ (`pplus_external`), with optional Phaser HL import | OASIS-DM or Parrot | Buccaneer building + OASIS-Refine or REFMAC |
+
+Select **External P+** and leave the original Phaser HL field blank to run Phaser. Supply the original Phaser SAD likelihood MTZ to import it instead. On the command line, use `--method pplus_external` and the optional `--observation-prior` flag.
 
 - **Input**: SAD MTZ, raw native observations with free set, heavy-atom coordinates, protein sequence, experimental wavelength (theoretical f″ computed from element and wavelength).
 - **Output**: per-stage phases / maps / models, per-cycle R-work and R-free, `primary_model.cif`, `pipeline_report.json`, `endpoint_selection.json`.
@@ -54,7 +54,7 @@ environment as OASIS4.3-Build. The checkout includes `--map-update` and
 python -m pip install "git+https://github.com/WeiDing535/oasis-dm.git@3eb89e3"
 ```
 
-New CLI and desktop runs use internal P+, OASIS-DM and OASIS-Refine. Install OASIS-Refine in the same Python environment. To run the historical external engines, use `--method pplus_bundled --dm-engine parrot --refine-engine refmac`.
+New CLI and desktop runs use internal P+, OASIS-DM and OASIS-Refine. Install OASIS-Refine in the same Python environment. To select Parrot and REFMAC with External P+, use `--method pplus_external --dm-engine parrot --refine-engine refmac`.
 
 ```bash
 python -m pip install "git+https://github.com/WeiDing535/OASIS-Refine.git@ddd0b7ec8d46f8b51f1f8db2ddc8131ac9cdb8fb"
@@ -82,11 +82,9 @@ Insulin S-SAD example in the repository (element S, wavelength 2.0 Å; six sulfu
 
 ```bash
 python -u run_sad_to_model.py \
-  --method likelihood \
   --sad validation_ten_cases/inputs/ins/ins_wave2.0_reso2.1A_sad.mtz \
   --sequence validation_ten_cases/inputs/ins/3INS.pir \
   --heavy validation_ten_cases/inputs/ins/sg.pdb \
-  --reference <your CCP4>/lib/data/reference_structures/reference-1tqw.mtz \
   --elements S --wavelength 2.0 --auto-fpp \
   --input-columns --no-build-model \
   --output work/ins_ssad_quickstart

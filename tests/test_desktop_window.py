@@ -44,6 +44,7 @@ def test_every_form_field_is_a_workflow_option():
 
 
 def test_protocol_and_engine_labels_round_trip():
+    assert [key for key,_ in desktop.METHODS]==['pplus_internal','pplus_external']
     for key,label in desktop.PROTOCOLS:
         assert dict((label,value) for value,label in desktop.PROTOCOLS)[label]==key
     assert dict(desktop.ENGINES)['parrot']=='CCP4 Parrot density modification (external engine)'

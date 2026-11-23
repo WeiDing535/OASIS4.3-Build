@@ -102,3 +102,29 @@ def test_explicit_legacy_cli_does_not_silently_change_old_controls(bundled,capsy
     cfg=json.loads(capsys.readouterr().out)['config']
     assert cfg['trust_wang_radius']==14 and not cfg['auto_fpp']
     assert not cfg['trust_partial_cleanup'] and not cfg['trust_work_weight']
+
+
+@pytest.mark.parametrize('import_prior', [False, True])
+def test_external_pplus_selects_frontend_from_optional_prior(bundled, capsys, import_prior):
+    import importlib.util
+
+    root=Path(__file__).resolve().parents[1]
+    spec=importlib.util.spec_from_file_location('external_cli',root/'run_sad_to_model.py')
+    cli=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    args=['--check','--method','pplus_external','--copies','2','--free-value','7']
+    for key in ('sad','native','sequence','heavy','runtime','output','fpp','wavelength'):
+        args.extend(['--'+key,str(bundled[key])])
+    prior=str(Path(bundled['sad']).parent/'observations.mtz') if import_prior else ''
+    if import_prior:
+        args.extend(['--observation-prior',prior])
+    assert cli.main(args)==0
+    result=json.loads(capsys.readouterr().out)
+    expected='pplus_trust' if import_prior else 'pplus_bundled'
+    assert result['config']['method']==expected
+    assert result['config']['dm_solvent'] is None
+    assert result['config']['dm_cycles']==12 and result['config']['refine_profile']=='retain-dm'
+    cfg,steps=oasis_workflow.make_plan({**bundled,'method':'pplus_external','observation_prior':prior},root)
+    assert cfg['method']==expected
+    command=steps[0]['command']
+    assert command[command.index('--method')+1]=='pplus_external'
