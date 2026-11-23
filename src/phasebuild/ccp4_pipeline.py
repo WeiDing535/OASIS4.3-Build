@@ -8,12 +8,19 @@ the existing work-R rule.
 from pathlib import Path
 import json
 import os
+import re
 import shutil
 import subprocess
 import gemmi
 import numpy as np
 
 from .data import fingerprint
+
+
+def _sequenced_residues(log):
+    """Read the last Buccaneer sequence-assignment count when available."""
+    counts = re.findall(r'(\d+) residues were sequenced', log.read_text(errors='replace'))
+    return int(counts[-1]) if counts else None
 
 
 def _environment(executable, scratch):
@@ -223,7 +230,7 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
             if done.returncode or not refine_pdb.is_file():
                 raise RuntimeError('REFMAC failed in cycle %d; see %s'%(cycle,rlog))
             stats=_refmac_final(rlog)
-        rows.append(dict(cycle=cycle,**stats))
+        rows.append(dict(cycle=cycle, sequenced_residues=_sequenced_residues(log), **stats))
         current=refine_mtz;previous=refine_pdb
     selected = min(rows, key=lambda row: row['r_work']) if select_work_round else rows[-1]
     model = out / ('cycle_%02d' % selected['cycle']) / 'refine.pdb'
@@ -239,7 +246,8 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
                           'r_free':selected['r_free'],
                           'bond_rmsd_angstrom':selected.get('bond_rmsd_angstrom'),
                           'angle_rmsd_degrees':selected.get('angle_rmsd_degrees')},
-        'cycles':rows,'residues_built':residues,'free_flags_preserved':True,
+        'cycles':rows,'residues_built':residues,
+        'sequenced_residues':selected['sequenced_residues'],'free_flags_preserved':True,
         'selection':('lowest Rwork across completed rounds; ties retain the earliest round'
                      if select_work_round else 'fixed final build/refine cycle; no Rfree used'),
         'scope':'Same builder protocol as the reference route; only the input phases differ',
