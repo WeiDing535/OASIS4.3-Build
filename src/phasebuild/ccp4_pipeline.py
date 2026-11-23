@@ -153,7 +153,7 @@ def _refmac_keywords(labin_phase, hklin, xyzin, hklout, xyzout, title):
 def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         resolve_cycles=2.0, jobs=1, timeout=21600, refine_engine='refmac',
         minirefmac_root=None, use_dm_coefficients=False, refine_b_scale=None,
-        refine_profile='standard', select_work_round=False):
+        refine_profile='standard', select_work_round=False, final_amplitude_refine=False):
     """Run an in-package equivalent of CCP4's buccaneer_pipeline.
 
     Only the bundled ``cbuccaneer`` and ``refmac5`` executables are used, with the
@@ -173,6 +173,8 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         raise ValueError(f'Unknown refinement profile: {refine_profile}')
     if refine_profile != 'standard' and refine_engine != 'minirefmac':
         raise ValueError('The selected refinement profile requires OASIS-Refine')
+    if final_amplitude_refine and refine_engine != 'minirefmac':
+        raise ValueError('Final amplitude refinement requires OASIS-Refine')
     native=Path(native).resolve();phase_map=Path(phase_map).resolve()
     out=Path(output).resolve();out.mkdir(parents=True,exist_ok=True)
     work=out/'build_input.mtz'
@@ -234,6 +236,28 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         current=refine_mtz;previous=refine_pdb
     selected = min(rows, key=lambda row: row['r_work']) if select_work_round else rows[-1]
     model = out / ('cycle_%02d' % selected['cycle']) / 'refine.pdb'
+    metric_keys = ('r_work', 'r_free', 'bond_rmsd_angstrom', 'angle_rmsd_degrees')
+    primary_metric = dict(cycle=selected['cycle'], **{key: selected.get(key) for key in metric_keys})
+    final_stage = None
+    if final_amplitude_refine:
+        from .minirefmac_refine import refine
+
+        final_dir = out / 'final_amplitude_refine'
+        final_report = refine(
+            work, model, final_dir, cycles=10, root=minirefmac_root,
+            fp='FP', sigfp='SIGFP', free='FreeR_flag', free_value=free_value,
+            timeout=timeout, phase_prior=False, ncyc_maxiter=20, weight_scale=.15,
+            b_scale=2.5 if refine_b_scale is None else refine_b_scale)
+        final_stats = final_report['statistics']['final']
+        final_stage = {
+            'input_build_round': selected['cycle'],
+            'before': primary_metric,
+            'refinement': final_stats,
+            'report': fingerprint(final_dir / 'refinement_report.json'),
+        }
+        primary_metric = dict(cycle=selected['cycle'],
+                              **{key: final_stats.get(key) for key in metric_keys})
+        model = final_dir / 'refined.pdb'
     structure=gemmi.read_structure(str(model))
     structure.make_mmcif_document().write_file(str(out/'primary_model.cif'))
     residues=sum(1 for chain in structure[0] for residue in chain if residue.name!='HOH')
@@ -242,16 +266,16 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
                           select_work_round=select_work_round),
         'inputs':{k:fingerprint(v) for k,v in [('native',native),('phase_map',phase_map),('sequence',sequence)]},
         'staged':staged,'primary_model':fingerprint(out/'primary_model.cif'),
-        'primary_metric':{'cycle':selected['cycle'],'r_work':selected['r_work'],
-                          'r_free':selected['r_free'],
-                          'bond_rmsd_angstrom':selected.get('bond_rmsd_angstrom'),
-                          'angle_rmsd_degrees':selected.get('angle_rmsd_degrees')},
+        'primary_metric':primary_metric,
         'cycles':rows,'residues_built':residues,
         'sequenced_residues':selected['sequenced_residues'],'free_flags_preserved':True,
         'selection':('lowest Rwork across completed rounds; ties retain the earliest round'
                      if select_work_round else 'fixed final build/refine cycle; no Rfree used'),
         'scope':'Same builder protocol as the reference route; only the input phases differ',
         'requires_ccp4_python':False,'external_executables':['cbuccaneer','refmac5']}
+    if final_stage is not None:
+        report['parameters']['final_amplitude_refine'] = True
+        report['final_amplitude_refine'] = final_stage
     if refine_engine=='minirefmac':
         report['engine']='oasis-buccaneer-inhouse-refine-pipeline'
         report['refinement_engine']='in-house minirefmac'

@@ -101,7 +101,7 @@ def make_plan(config, project, python=None, inspect=True):
     supported=cli_options(project)
     for key,value in checked.items():
         if '--'+key.replace('_','-') not in supported:continue
-        if key in ('build_semet', 'select_work_round'):
+        if key in ('build_semet', 'select_work_round', 'final_amplitude_refine'):
             if value:command.append('--'+key.replace('_','-'))
         elif key in ('trust_cleanup','trust_stability','trust_partial_cleanup','trust_work_weight','auto_fpp','input_columns','auto_hand','canonical_dm_seed','per_round_cleanup','dm_anisotropy'):command.append('--'+key.replace('_','-') if value else '--no-'+key.replace('_','-'))
         elif key=='build_model':command.append('--build-model' if value else '--no-build-model')

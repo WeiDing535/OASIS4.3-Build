@@ -55,6 +55,8 @@ def build_parser():
                    default='standard', help='OASIS-Refine settings for the pipeline building recipe')
     p.add_argument('--select-work-round', action='store_true',
                    help='Return the pipeline building round with the lowest R-work')
+    p.add_argument('--final-amplitude-refine', action='store_true',
+                   help='Refine the selected pipeline model against amplitudes with OASIS-Refine')
     p.add_argument('--handdm-script',default='',help='Explicit handdm_v2.py path; blank searches the standard deployment locations')
     p.add_argument('--handdm-hist-lib',default='',help='Explicit histogram library for handdm; blank searches the standard locations')
     p.add_argument('--minirefmac-root',default='',help='Explicit minirefmac deployment root; blank searches the standard locations')
