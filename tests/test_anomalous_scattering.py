@@ -70,7 +70,7 @@ def test_gui_plan_transmits_auto_mode_without_manual_input(bundled):
     assert not Path(checked['output']).exists()
 
 
-def test_new_cli_defaults_to_one_w8_weight_run(bundled,capsys):
+def test_new_cli_defaults_to_internal_pplus_and_oasis_engines(bundled,capsys):
     import importlib.util
     root=Path(__file__).resolve().parents[1]
     spec=importlib.util.spec_from_file_location('fixed_cli',root/'run_sad_to_model.py')
@@ -81,8 +81,11 @@ def test_new_cli_defaults_to_one_w8_weight_run(bundled,capsys):
     assert cli.main(args)==0
     result=json.loads(capsys.readouterr().out)
     cfg=result['config']
-    assert cfg['method']=='pplus_bundled' and cfg['trust_wang_radius']==8
-    assert cfg['auto_fpp'] and cfg['trust_partial_cleanup'] and cfg['trust_work_weight']
+    assert cfg['method']=='pplus_internal' and cfg['internal_dm_backend']=='handdm'
+    assert cfg['refine_engine']=='minirefmac' and cfg['refine_profile']=='retain-dm'
+    assert cfg['dm_cycles']==12 and cfg['max_per_target']==48
+    assert cfg['auto_fpp'] and cfg['select_work_round'] and cfg['final_amplitude_refine']
+    assert not cfg['auto_hand'] and not cfg['trust_cleanup']
     assert not cfg['trust_stability'] and not Path(cfg['output']).exists()
     assert len(result['stages'])==6
 

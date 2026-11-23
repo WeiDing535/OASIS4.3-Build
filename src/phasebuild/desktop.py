@@ -24,13 +24,14 @@ from .jobs import Jobs
 STATUS_NAMES={'queued':'queued','running':'running','stopping':'stopping','cancelled':'stopped',
               'failed':'failed','success':'completed','imported':'imported (view only)','interrupted':'interface interrupted'}
 IMPORTED_NOTE='imported existing results: read-only directory, will not be rerun; you can view the curve/table, export results, and save the model.'
-METHODS=[('pplus_bundled','P+ external engine (recommended)'),('pplus_trust','Phaser SAD + external P+'),
-         ('pplus_internal','internal P+ (experimental)'),('likelihood','continuous SAD'),('pplus','legacy direct-method P+')]
+METHODS=[('pplus_internal','Internal P+ (default)'),('pplus_bundled','P+ external engine'),
+         ('pplus_trust','Phaser SAD + external P+'),('likelihood','continuous SAD'),('pplus','legacy direct-method P+')]
 METHOD_NAMES=dict(METHODS)
 PROTOCOLS=[('','no parameter recipe'),('pplus_w8_weight','P+ · Wang8 + refinement weight search (calibrated recipe)'),
            ('pplus_w8','P+ · Wang8'),('pplus_w14','P+ · Wang14'),('stable_w14','stabilized P+ · Wang14')]
 RECIPES=[('pipeline','CCP4 Buccaneer/REFMAC pipeline (recommended)'),('ccp4','external CCP4 pipeline'),('legacy','legacy per-cycle pipeline')]
-ENGINES=[('parrot','CCP4 Parrot density modification (external engine)'),
+ENGINES=[('mlhl','Internal MLHL density modification'),
+         ('parrot','CCP4 Parrot density modification (external engine)'),
          ('handdm','OASIS-DM')]
 REFINE_ENGINES=[('refmac','CCP4 REFMAC refinement (external engine)'),
                 ('minirefmac','OASIS-Refine')]
@@ -89,10 +90,11 @@ class Controller:
     def defaults(self):
         return self.workflow.defaults(self.project)
 
-    def detect_ccp4(self, value=None):
+    def detect_ccp4(self, value=None, *, method='pplus_internal'):
         """Return (root, message) for a best-effort host CCP4 discovery."""
         from .engine_paths import detect_ccp4
-        return detect_ccp4(value, required=('phaser', 'cbuccaneer'))
+        required=('phaser', 'cbuccaneer') if method=='pplus_bundled' else ('cbuccaneer',)
+        return detect_ccp4(value, required=required)
 
     def plan(self, config):
         return self.workflow.make_plan(config,self.project)
@@ -365,7 +367,7 @@ class App:
                             'with the same parameters but different data can be told apart at a glance.',
                   style='Hint.TLabel',wraplength=520,justify='left').pack(fill='x',padx=(2,0))
         box=self._section('phasing method')
-        self.method=self.tk.StringVar(value=self.defaults.get('method','pplus_bundled'))
+        self.method=self.tk.StringVar(value=self.defaults.get('method','pplus_internal'))
         for key,label in METHODS:
             ttk.Radiobutton(box,text=label,value=key,variable=self.method,
                             command=self._method_changed).pack(anchor='w')
@@ -491,7 +493,7 @@ class App:
 
     def _detect_ccp4(self,say=False):
         """Detect a complete CCP4 install and prefill runtime/reference paths."""
-        root,message=self.controller.detect_ccp4()
+        root,message=self.controller.detect_ccp4(method=self.method.get())
         if root:
             runtime=self.fields['runtime']['var']
             if not runtime.get().strip():
@@ -516,7 +518,10 @@ class App:
         prior=dict(self.prior_values).get(values.get('refinement_prior'),None)
         if prior:
             self.prior.set(prior)
-        engine=dict(ENGINES).get(values.get('dm_engine'))
+        engine_key=values.get('dm_engine')
+        if method=='pplus_internal':
+            engine_key=values.get('internal_dm_backend','mlhl')
+        engine=dict(ENGINES).get(engine_key)
         if engine:
             self.dm_engine.set(engine)
         refine=dict(REFINE_ENGINES).get(values.get('refine_engine'))
@@ -564,12 +569,25 @@ class App:
             values['solvent_fraction']=None
         values['method']=self.method.get()
         values['dm_engine']=dict((label,key) for key,label in ENGINES).get(self.dm_engine.get(),'handdm')
+        if values['method']=='pplus_internal':
+            if values['dm_engine']=='parrot':
+                raise ValueError('Select external P+ to run CCP4 Parrot')
+            values['internal_dm_backend']=values['dm_engine']
+            values['dm_engine']='handdm'
+        else:
+            values['internal_dm_backend']='mlhl'
+            if values['dm_engine']=='mlhl':
+                values['dm_engine']='handdm'
         values['refine_engine']=dict((label,key) for key,label in REFINE_ENGINES).get(self.refine_engine.get(),'minirefmac')
         if values['dm_engine']=='handdm':
             values['feedback_cycles']=0
         values['building_recipe']=dict((label,key) for key,label in RECIPES).get(self.recipe.get(),'pipeline')
         values['refinement_prior']=dict((label,key) for key,label in PRIORS).get(self.prior.get(),'dm_phifom')
         values['build_model']=bool(self.build_model.get())
+        if values['refine_engine']=='refmac' or values['building_recipe']!='pipeline':
+            values.update(refine_profile='standard',final_amplitude_refine=False)
+        if values['building_recipe']!='pipeline':
+            values['select_work_round']=False
         values['auto_hand']=bool(self.auto_hand.get())
         protocol=dict((label,key) for key,label in PROTOCOLS).get(self.protocol.get(),'')
         if protocol:

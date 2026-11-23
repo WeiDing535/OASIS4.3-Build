@@ -10,15 +10,16 @@ from phasebuild.portfolio import rank_candidates
 from test_portfolio import candidate
 
 
-def test_bundled_gui_defaults_to_fixed_w8_weight_with_auto_factors(tmp_path):
+def test_gui_defaults_to_internal_pplus_and_oasis_engines(tmp_path):
     for name in ['bin/cbuccaneer', 'bin/refmac5', 'bin/phaser', 'density/bin/oasis-density-python']:
         path = tmp_path / 'runtime' / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     cfg = workflow.defaults(tmp_path)
-    assert cfg['method'] == 'pplus_bundled'
+    assert cfg['method'] == 'pplus_internal' and cfg['internal_dm_backend'] == 'handdm'
     assert cfg['explore'] is False and cfg['auto_fpp'] is True
-    assert cfg['trust_wang_radius'] == 8 and cfg['trust_partial_cleanup'] and cfg['trust_work_weight']
+    assert cfg['refine_engine'] == 'minirefmac' and cfg['refine_profile'] == 'retain-dm'
+    assert cfg['dm_cycles'] == 12 and cfg['select_work_round'] and cfg['final_amplitude_refine']
     assert not cfg['trust_stability'] and cfg['wavelength'] is None
 
 

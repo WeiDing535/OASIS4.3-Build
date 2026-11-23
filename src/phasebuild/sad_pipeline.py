@@ -26,9 +26,23 @@ DEFAULTS = dict(copies='auto', phase_cycles=5, dm_cycles=5, rounds=5, cycles=10,
                 handdm_script='',handdm_hist_lib='',minirefmac_root='')
 
 
+INTERNAL_WORKFLOW = dict(method='pplus_internal', internal_dm_backend='handdm',
+                         dm_engine='handdm', refine_engine='minirefmac',
+                         building_recipe='pipeline', refine_profile='retain-dm',
+                         dm_cycles=12, max_per_target=48, input_columns=True,
+                         trust_cleanup=False, select_work_round=True, final_amplitude_refine=True)
+
+
+def _uses_phase_reference(cfg):
+    if cfg['method'] == 'pplus_internal':
+        return cfg.get('internal_dm_backend', 'mlhl') == 'mlhl' or cfg.get('auto_hand', False)
+    return cfg['method'] not in ('pplus_trust', 'pplus_bundled')
+
+
 def validate(config, inspect=True):
     cfg = {**DEFAULTS, **config}
     cfg.setdefault('native','')
+    cfg.setdefault('reference','')
     if not isinstance(cfg['auto_hand'],bool):raise ValueError('auto_hand must be boolean')
     if cfg['auto_hand'] and cfg['method']=='pplus_trust':raise ValueError('External comparison does not support automatic hands')
     if cfg['auto_hand'] and not cfg['build_model']:raise ValueError('Automatic hands require model building')
@@ -216,7 +230,7 @@ def validate(config, inspect=True):
         cfg[key]=int(value)
     if not isinstance(cfg['build_semet'],bool):raise ValueError('build_semet must be boolean')
     if cfg['build_semet'] and not optimized:raise ValueError('Unified entry does not yet support automatic SeMet composition; use the independent workflows')
-    for key in ['sad','native','sequence','heavy']+([] if trusted or bundled else ['reference']):
+    for key in ['sad','native','sequence','heavy']+(['reference'] if _uses_phase_reference(cfg) else []):
         if key=='native' and cfg['input_columns'] and not cfg.get(key):continue
         path=Path(cfg.get(key,'')).expanduser().resolve()
         if not path.is_file():raise ValueError('Missing input file: '+key)
@@ -269,7 +283,7 @@ def validate(config, inspect=True):
         # Both engines must agree on the same explicit sequence/copy count.
         read_sequences(cfg['sequence'])
         sequence_asu(cfg['sequence'],cfg['copies'],data.cell,data.spacegroup)
-        if not trusted and not bundled:read_reference(cfg['reference'])
+        if _uses_phase_reference(cfg):read_reference(cfg['reference'])
         if optimized:
             if trusted:from .trust_workflow import preflight
             elif bundled:from .bundled_pplus import preflight
@@ -435,7 +449,7 @@ def run_pipeline(config, resume=False, runner=None, progress=print):
 def _run_pipeline(config, resume=False, runner=None, progress=print):
     cfg=config
     out=Path(cfg['output']);state_path=out/'pipeline_report.json';stages=stage_plan(cfg)
-    inputs={key:fingerprint(cfg[key] or cfg['sad']) for key in ['sad','native','sequence','heavy']+([] if cfg['method'] in ('pplus_trust','pplus_bundled') else ['reference'])}
+    inputs={key:fingerprint(cfg[key] or cfg['sad']) for key in ['sad','native','sequence','heavy']+(['reference'] if _uses_phase_reference(cfg) else [])}
     if cfg['method'] in ('pplus_trust','pplus_internal','pplus_bundled'):
         for key in ['observation_prior','composition_sequence']:
             if cfg[key]:inputs[key]=fingerprint(cfg[key])
@@ -444,7 +458,7 @@ def _run_pipeline(config, resume=False, runner=None, progress=print):
         inputs['cbuccaneer']=fingerprint(runtime/'bin/cbuccaneer')
     if runtime and ((cfg['build_model'] and cfg['refine_engine']=='refmac') or cfg['feedback_cycles']):
         inputs['refmac5']=fingerprint(runtime/'bin/refmac5')
-    if cfg['dm_engine']=='handdm' and cfg['method'] in ('pplus_trust','pplus_bundled'):
+    if cfg.get('internal_dm_backend')=='handdm' or (cfg['dm_engine']=='handdm' and cfg['method'] in ('pplus_trust','pplus_bundled')):
         if cfg['handdm_script']:
             inputs['handdm_script']=fingerprint(cfg['handdm_script'])
         else:

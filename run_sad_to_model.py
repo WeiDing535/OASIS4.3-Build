@@ -21,7 +21,7 @@ def build_parser():
     p.add_argument('--phase-blur-scale',type=float,default=None,help='Opt-in DM phase restraint confidence scale, paired with --phase-blur-b')
     p.add_argument('--phase-blur-b',type=float,default=None,help='Opt-in resolution-dependent DM phase restraint blurring B')
     p.add_argument('--building-recipe',choices=['legacy','ccp4','pipeline'],default=None,help='pipeline runs the same CCP4 buccaneer_pipeline builder as the reference route')
-    p.add_argument('--input-columns',action=argparse.BooleanOptionalAction,default=False)
+    p.add_argument('--input-columns',action=argparse.BooleanOptionalAction,default=None)
     p.add_argument('--fpp',default='',help='Legacy explicit factors for reproducibility; new runs can use --elements and mandatory --wavelength')
     p.add_argument('--elements',default='',help='Heavy-atom element symbols, e.g. Se or Se,S; computes theoretical factors offline from explicit wavelength')
     p.add_argument('--auto-fpp',action=argparse.BooleanOptionalAction,default=False)
@@ -30,34 +30,35 @@ def build_parser():
     p.add_argument('--runtime',default='',help=argparse.SUPPRESS)  # Backward-compatible alias, equivalent to --ccp4-root
     p.add_argument('--labels',default='')
     p.add_argument('--build-model',action=argparse.BooleanOptionalAction,default=True,
-                   help='Enable Buccaneer/REFMAC (default); --no-build-model stops after DM without external engines')
-    p.add_argument('--method',choices=['likelihood','pplus','pplus_trust','pplus_internal','pplus_bundled'],default=None,help='New-run default: bundled P+ Wang8 with work-weight search; explicit historical methods retained for reproducibility')
+                   help='Enable Buccaneer model building and refinement. --no-build-model stops after DM')
+    p.add_argument('--method',choices=['likelihood','pplus','pplus_trust','pplus_internal','pplus_bundled'],default=None,
+                   help='New-run default: internal P+ with OASIS-DM and OASIS-Refine')
     p.add_argument('--solvent-fraction',type=float)
     p.add_argument('--aoe',type=float,default=.5)
     p.add_argument('--triplet-weight',type=float,default=.1)
     p.add_argument('--kmin',type=float,default=.03)
     p.add_argument('--max-neighbors',type=int,default=600)
-    p.add_argument('--max-per-target',type=int,default=96)
+    p.add_argument('--max-per-target',type=int)
     p.add_argument('--rank-fit',action='store_true')
     p.add_argument('--observation-prior',default='',help='Original pure Phaser SAD likelihood MTZ for pplus_trust')
     p.add_argument('--composition-sequence',default='',help='Optional matching sequence with explicit (MSE) residues')
     p.add_argument('--wavelength',type=float,default=None)
     p.add_argument('--trust-kl',type=float,default=.0005)
-    p.add_argument('--trust-cleanup',action=argparse.BooleanOptionalAction,default=True)
+    p.add_argument('--trust-cleanup',action=argparse.BooleanOptionalAction,default=None)
     p.add_argument('--trust-work-weight',action=argparse.BooleanOptionalAction,default=None,help='Work-only pilots choose post-cleanup restraint weight; enabled for new default runs')
     p.add_argument('--trust-wang-radius',type=float,default=None,help='New default profile uses8 Angstrom; explicit historical routes retain14')
     p.add_argument('--trust-stability',action=argparse.BooleanOptionalAction,default=False,help='Opt-in disjoint-relation stability shrinkage of genuine P+ updates')
     p.add_argument('--trust-partial-cleanup',action=argparse.BooleanOptionalAction,default=None,help='Work-map/sequence-anchored cleanup; enabled for new default runs')
     p.add_argument('--dm-engine',choices=['parrot','handdm'],default='handdm',help='Density-modification engine (default: OASIS-DM)')
-    p.add_argument('--internal-dm-backend', choices=('mlhl', 'handdm'), default='mlhl',
+    p.add_argument('--internal-dm-backend', choices=('mlhl', 'handdm'),
                    help='pplus_internal DM backend. handdm uses the P+ seed and original SAD HL')
     p.add_argument('--refine-engine',choices=['refmac','minirefmac'],default='minirefmac',help='Refinement engine (default: OASIS-Refine)')
     p.add_argument('--refine-b-scale',type=float,help='OASIS-Refine B-factor optimizer scale in square angstroms')
     p.add_argument('--refine-profile', choices=('standard', 'retain-dm'),
-                   default='standard', help='OASIS-Refine settings for the pipeline building recipe')
-    p.add_argument('--select-work-round', action='store_true',
+                   help='OASIS-Refine settings for the pipeline building recipe')
+    p.add_argument('--select-work-round', action=argparse.BooleanOptionalAction, default=None,
                    help='Return the pipeline building round with the lowest R-work')
-    p.add_argument('--final-amplitude-refine', action='store_true',
+    p.add_argument('--final-amplitude-refine', action=argparse.BooleanOptionalAction, default=None,
                    help='Refine the selected pipeline model against amplitudes with OASIS-Refine')
     p.add_argument('--handdm-script',default='',help='Explicit handdm_v2.py path; blank searches the standard deployment locations')
     p.add_argument('--handdm-hist-lib',default='',help='Explicit histogram library for handdm; blank searches the standard locations')
@@ -99,10 +100,22 @@ def main(argv=None):
     if args['copies']!='auto':
         try:args['copies']=int(args['copies'])
         except ValueError:p.error('--copies must be a positive integer or auto')
+    from phasebuild.sad_pipeline import INTERNAL_WORKFLOW,validate,stage_plan,run_pipeline
     new_default=args['method'] is None
-    if new_default:args['method']='pplus_bundled'
-    profile=args['method']=='pplus_bundled' and (new_default or bool(args['elements']) or args['auto_fpp'])
-    if new_default:args['input_columns']=True
+    if new_default:
+        for key,value in INTERNAL_WORKFLOW.items():
+            if args.get(key) is None:
+                if key in ('refine_profile','select_work_round','final_amplitude_refine') and (
+                        not args['build_model'] or args['building_recipe'] != 'pipeline' or
+                        (key != 'select_work_round' and args['refine_engine'] != 'minirefmac')):
+                    continue
+                args[key]=value
+    historical=dict(internal_dm_backend='mlhl', input_columns=False, max_per_target=96,
+                    trust_cleanup=True, refine_profile='standard', select_work_round=False,
+                    final_amplitude_refine=False)
+    for key,value in historical.items():
+        if args[key] is None:args[key]=value
+    profile=args['method']=='pplus_bundled' and (bool(args['elements']) or args['auto_fpp'])
     if args['auto_hand'] is None:args['auto_hand']=profile and args['build_model']
     if args['refinement_prior'] is None:args['refinement_prior']='dm_phifom' if profile else 'original_sad'
     if args['building_recipe'] is None:args['building_recipe']='pipeline' if profile else 'legacy'
@@ -111,7 +124,6 @@ def main(argv=None):
     for flag in ['trust_work_weight','trust_partial_cleanup']:
         if args[flag] is None:args[flag]=profile and args['build_model']
     if args['trust_wang_radius'] is None:args['trust_wang_radius']=8. if profile else 14.
-    from phasebuild.sad_pipeline import validate,stage_plan,run_pipeline
     cfg=validate(args)
     if check:
         if Path(cfg['output']).exists() and not resume:p.error('Output exists; choose a new directory')

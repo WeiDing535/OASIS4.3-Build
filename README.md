@@ -6,7 +6,7 @@ OASIS4.3 is a research pipeline for structural biology / crystallography: SAD ph
 >
 > - **R-free is not an end-to-end independent blind-test metric.** SAD and density modification exclude the original free set, but the downstream external map handoff and model refinement are not certified as work-set-only. R-free is an in-protocol reference, not an estimate of generalisation to unknown structures.
 > - **"10/10" means**: all ten cases complete the full pipeline under a fixed protocol, with R-free within ±5 percentage points of an independent reference. Some absolute R-free values remain high (e.g. 3O2E 42.64%, 7E1D 42.33%). It does not mean "ten high-quality structures solved".
-> - **Defaults ≠ validation protocol.** Validation tuned each case individually (e.g. 7TFQ uses `--method pplus_trust` with observational priors). GUI/CLI defaults differ; applying defaults to a new sample does not reproduce the ten-case performance.
+> - **Defaults and validation protocols.** The validation runs use case-specific settings. For example, 7TFQ uses `--method pplus_trust` with observational priors.
 > - **External engines are user-supplied and licensed by the user.** The source distribution contains no Buccaneer / REFMAC / Parrot / CCP4 components and no bundled 3.5 GB runtime. Users obtain CCP4 and comply with its licence, specifying the install root via `--ccp4-root` (or the GUI field). The optional Parrot route uses REFMAC zero-cycle structure factors for trace/Fcalc feedback. The historical validation runtime contained licensed third-party components and was restricted to internal or authorised use; it is not publicly redistributable.
 > - This is a **research implementation requiring experimental validation**, not a calibrated commercial structure-determination tool.
 
@@ -18,7 +18,8 @@ OASIS4.3 chains SAD phasing, density modification (DM) and automated model build
 
 | Phasing method | Density modification | Downstream |
 | --- | --- | --- |
-| Bundled P+ (`pplus_bundled`, default) | OASIS-DM | Buccaneer building + OASIS-Refine |
+| Internal P+ (`pplus_internal`, default) | OASIS-DM seeded with P+ phases and the original SAD HL likelihood | Buccaneer building + OASIS-Refine |
+| Bundled P+ (`pplus_bundled`) | OASIS-DM or Parrot | Buccaneer building + OASIS-Refine or REFMAC |
 | Continuous SAD (`likelihood`) | MLHL-best | Seedless Buccaneer building + REFMAC observed-HL refinement |
 | Direct-method P+ | Legacy DM | Same |
 
@@ -37,7 +38,7 @@ conda env create -f environment.yml
 conda activate oasis43-unified
 ```
 
-The default full pipeline uses OASIS-DM, OASIS-Refine and a user-supplied CCP4 installation with `phaser`, `cbuccaneer` and Buccaneer reference resources. For phasing + density modification only, add `--no-build-model`; no external building engine is then needed. The source distribution includes no CCP4 runtime.
+The default full pipeline uses OASIS-DM, OASIS-Refine and a user-supplied CCP4 installation with `cbuccaneer` and its reference resources. Use `--no-build-model` for internal P+ phasing and OASIS-DM alone. The external P+ route also requires Phaser. The source distribution includes no CCP4 runtime.
 
 ### (b) Bring your own external engines (user-supplied, licensed CCP4)
 
@@ -50,13 +51,13 @@ environment as OASIS4.3-Build. The checkout includes `--map-update` and
 `--map-output` support.
 
 ```bash
-python -m pip install /path/to/optimized/oasis-dm
+python -m pip install "git+https://github.com/WeiDing535/oasis-dm.git@3eb89e3"
 ```
 
-New CLI and desktop runs use OASIS-DM for bundled P+ density modification and OASIS-Refine for refinement. Install OASIS-Refine in the same Python environment. Use `--refine-engine refmac` to select REFMAC or `--dm-engine parrot --refine-engine refmac` for both historical engines.
+New CLI and desktop runs use internal P+, OASIS-DM and OASIS-Refine. Install OASIS-Refine in the same Python environment. To run the historical external engines, use `--method pplus_bundled --dm-engine parrot --refine-engine refmac`.
 
 ```bash
-python -m pip install "git+https://github.com/WeiDing535/OASIS-Refine.git@5453e1a66b2518d844df449fd94e6da72a30a59d"
+python -m pip install "git+https://github.com/WeiDing535/OASIS-Refine.git@ddd0b7ec8d46f8b51f1f8db2ddc8131ac9cdb8fb"
 ```
 
 OASIS-DM ships its histogram library and OASIS-Refine ships its monomer restraints. For source checkouts, `--handdm-script` accepts the repository-root `handdm_v2.py` and `--minirefmac-root` accepts the OASIS-Refine checkout root. Use `--handdm-hist-lib` to supply a custom histogram library.
@@ -64,10 +65,9 @@ OASIS-DM ships its histogram library and OASIS-Refine ships its monomer restrain
 The in-house route uses the following protocol:
 
 - OASIS-DM runs 12 work-set cycles by default with complex difference updates and posterior map output. The initial Buccaneer pipeline build uses the posterior PHI/FOM columns and observed amplitudes.
-- `minirefmac` has no equivalent of the audited fixed-phase-prior refiner. With `--refinement-prior dm_phifom` it uses the DM phase/FOM columns as an MLHL phase prior instead — an approximation, because the in-house engine refines the phases with the prior while REFMAC restrains them. The refinement report records the difference.
-- OASIS-Refine fixes the initial work-set weight and writes the requested final cycle. R-free is reported for evaluation. With a checkout that supports `--b-scale`, pass `--refine-b-scale 2.5` to use the smaller B-factor optimizer scale tested on the insulin dataset.
+- OASIS-Refine retains the DM phase/FOM prior during each construction round. The pipeline selects the round with the lowest R-work and runs a final amplitude-only refinement on the selected model. R-free is reported for evaluation.
+- The 7E1D benchmark uses 40 DM cycles and the solvent fraction estimated from the sequence. See `scripts/reproduce_7e1d_internal.sh` for its fixed settings.
 
-Model building (CCP4 Buccaneer) and phasing (CCP4 Phaser) still need the user-supplied CCP4 install.
 
 ### Launch the GUI
 

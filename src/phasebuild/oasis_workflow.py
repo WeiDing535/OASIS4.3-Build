@@ -37,15 +37,14 @@ def defaults(project):
     # No in-package runtime: discover only a user-pinned or standard host CCP4.
     runtime=default_runtime() or ''
     cfg=dict(DEFAULTS)
-    cfg['method']='pplus_bundled'
-    cfg.update(dm_engine='handdm',refine_engine='minirefmac',dm_cycles=12,feedback_cycles=0,max_per_target=48,dm_solvent=0.5)
+    from .sad_pipeline import INTERNAL_WORKFLOW
+    cfg.update(INTERNAL_WORKFLOW)
     # Endpoint combination is left empty by default: equivalent to a single endpoint, determined by --feedback-cycles; when filled, the endpoint is selected by work-set R.
     cfg.update(feedback_endpoints='',dm_solvents='')
     cfg.update(sad='',native='',sequence='',heavy='',fpp='',runtime=runtime,
                reference=str(Path(runtime)/'lib/data/reference_structures/reference-1tqw.mtz') if runtime else '',
                output=str(project/'runs/oasis_run'),mode='sad_to_model',
-               explore=False,explore_workers=2,protocol='pplus_w8_weight',elements='',auto_fpp=True,input_columns=True,native_labels='',auto_hand=True,building_recipe='pipeline',refinement_prior='dm_phifom',
-               trust_wang_radius=8.,trust_partial_cleanup=True,trust_work_weight=True,trust_stability=False)
+               explore=False,explore_workers=2,protocol='',elements='',auto_fpp=True,native_labels='')
     return cfg
 
 
@@ -56,12 +55,14 @@ def make_plan(config, project, python=None, inspect=True):
     if unknown:raise ValueError('unsupported configuration items in this version: '+', '.join(sorted(unknown)))
     cfg.update(config)
     from .portfolio import PROTOCOLS
-    protocol=cfg.pop('protocol') if 'protocol' in config else None
+    protocol=(cfg.pop('protocol') or None) if 'protocol' in config else None
     if protocol is None:cfg.pop('protocol',None)
     elif protocol not in PROTOCOLS:raise ValueError('unknown computation mode: '+str(protocol))
     else:
         if config.get('method','pplus_bundled')!='pplus_bundled':raise ValueError('P+ parameter scheme only applies to external P+; do not include protocol with other phasing methods')
         cfg.update(PROTOCOLS[protocol])
+        if cfg.get('trust_work_weight') and cfg['build_model']:
+            cfg['trust_cleanup']=True
     if 'auto_hand' not in config:cfg['auto_hand']=False
     if 'building_recipe' not in config:cfg['building_recipe']='legacy'
     if 'refinement_prior' not in config:cfg['refinement_prior']='original_sad'
@@ -72,6 +73,13 @@ def make_plan(config, project, python=None, inspect=True):
             if key not in config and protocol is None:cfg[key]=DEFAULTS[key]
     if protocol is not None and not cfg['build_model']:cfg.update(trust_work_weight=False,trust_partial_cleanup=False)
     if 'method' not in config:cfg['method']='pplus_bundled' if protocol is not None else DEFAULTS['method'] # old saved configs retain their historical route
+    for key in ('internal_dm_backend','refine_profile','select_work_round','final_amplitude_refine'):
+        if key not in config:
+            cfg[key]=DEFAULTS[key]
+    if 'trust_cleanup' not in config and cfg['internal_dm_backend']!='handdm':
+        cfg['trust_cleanup']=DEFAULTS['trust_cleanup']
+    if not cfg['build_model']:
+        cfg.update(refine_profile='standard',select_work_round=False,final_amplitude_refine=False)
     if cfg.get('dm_engine') in ('parrot','handdm') and cfg.get('method') not in ('pplus_trust','pplus_internal','pplus_bundled'):
         # The external DM engines only matter for the P+ routes; likelihood/pplus
         # run their own legacy DM engine, so the choice is nominal and feedback is disabled.
@@ -101,9 +109,9 @@ def make_plan(config, project, python=None, inspect=True):
     supported=cli_options(project)
     for key,value in checked.items():
         if '--'+key.replace('_','-') not in supported:continue
-        if key in ('build_semet', 'select_work_round', 'final_amplitude_refine'):
+        if key=='build_semet':
             if value:command.append('--'+key.replace('_','-'))
-        elif key in ('trust_cleanup','trust_stability','trust_partial_cleanup','trust_work_weight','auto_fpp','input_columns','auto_hand','canonical_dm_seed','per_round_cleanup','dm_anisotropy'):command.append('--'+key.replace('_','-') if value else '--no-'+key.replace('_','-'))
+        elif key in ('trust_cleanup','trust_stability','trust_partial_cleanup','trust_work_weight','auto_fpp','input_columns','auto_hand','canonical_dm_seed','per_round_cleanup','dm_anisotropy','select_work_round','final_amplitude_refine'):command.append('--'+key.replace('_','-') if value else '--no-'+key.replace('_','-'))
         elif key=='build_model':command.append('--build-model' if value else '--no-build-model')
         elif key=='rank_fit':
             if value:command.append('--rank-fit')
@@ -142,6 +150,8 @@ def describe_plan(cfg):
         return describe(cfg)
     values={**DEFAULTS,**cfg,'output':str(Path(cfg['output'])/'00_sad_to_model')}
     phase,dm=METHODS[cfg['method']]
+    if cfg['method']=='pplus_internal' and cfg.get('internal_dm_backend')=='handdm':
+        dm='OASIS-DM'
     active=dict(method=phase,dm_engine=dm,solvent_fraction=cfg['solvent_fraction'],
                 solvent_source='estimated from the sequence and number of ASU copies' if cfg['solvent_fraction'] is None else 'user specified',
                 copies=cfg['copies'],phase_cycles=cfg['phase_cycles'],dm_cycles=cfg['dm_cycles'],
