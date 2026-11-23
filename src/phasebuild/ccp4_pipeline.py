@@ -145,7 +145,8 @@ def _refmac_keywords(labin_phase, hklin, xyzin, hklout, xyzout, title):
 
 def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         resolve_cycles=2.0, jobs=1, timeout=21600, refine_engine='refmac',
-        minirefmac_root=None, use_dm_coefficients=False, refine_b_scale=None):
+        minirefmac_root=None, use_dm_coefficients=False, refine_b_scale=None,
+        refine_profile='standard', select_work_round=False):
     """Run an in-package equivalent of CCP4's buccaneer_pipeline.
 
     Only the bundled ``cbuccaneer`` and ``refmac5`` executables are used, with the
@@ -161,6 +162,10 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
     phase quartet derived by the adapter.
     """
     runtime=Path(runtime).expanduser().resolve()
+    if refine_profile not in ('standard', 'retain-dm'):
+        raise ValueError(f'Unknown refinement profile: {refine_profile}')
+    if refine_profile != 'standard' and refine_engine != 'minirefmac':
+        raise ValueError('The selected refinement profile requires OASIS-Refine')
     native=Path(native).resolve();phase_map=Path(phase_map).resolve()
     out=Path(output).resolve();out.mkdir(parents=True,exist_ok=True)
     work=out/'build_input.mtz'
@@ -195,8 +200,16 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
         refine_mtz=folder/'refine.mtz';refine_pdb=folder/'refine.pdb'
         if refine_engine=='minirefmac':
             # Keep the builder's rescaled map separate from measured F/sigma.
-            stats=_minirefmac_cycle(work,build_pdb,folder,free_value,minirefmac_root,
-                                     timeout,phase_prior=(cycle==1),b_scale=refine_b_scale)
+            if refine_profile != 'standard':
+                stats = _minirefmac_cycle(
+                    work, build_pdb, folder, free_value, minirefmac_root,
+                    timeout, phase_prior=True,
+                    b_scale=2.5 if refine_b_scale is None else refine_b_scale,
+                    profile=refine_profile)
+            else:
+                stats = _minirefmac_cycle(
+                    work, build_pdb, folder, free_value, minirefmac_root,
+                    timeout, phase_prior=(cycle == 1), b_scale=refine_b_scale)
         else:
             labin=('  PHIB=PHIB FOM=FOM' if cycle==1 else
                    '  HLA=HLACOMB HLB=HLBCOMB HLC=HLCCOMB HLD=HLDCOMB')
@@ -212,20 +225,23 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
             stats=_refmac_final(rlog)
         rows.append(dict(cycle=cycle,**stats))
         current=refine_mtz;previous=refine_pdb
-    model=Path(previous)
+    selected = min(rows, key=lambda row: row['r_work']) if select_work_round else rows[-1]
+    model = out / ('cycle_%02d' % selected['cycle']) / 'refine.pdb'
     structure=gemmi.read_structure(str(model))
     structure.make_mmcif_document().write_file(str(out/'primary_model.cif'))
     residues=sum(1 for chain in structure[0] for residue in chain if residue.name!='HOH')
-    last=rows[-1]
     report={'engine':'oasis-buccaneer-refmac-pipeline','status':'completed',
-        'parameters':dict(cycles=cycles,free_value=free_value,resolution=resolve_cycles),
+        'parameters':dict(cycles=cycles,free_value=free_value,resolution=resolve_cycles,
+                          select_work_round=select_work_round),
         'inputs':{k:fingerprint(v) for k,v in [('native',native),('phase_map',phase_map),('sequence',sequence)]},
         'staged':staged,'primary_model':fingerprint(out/'primary_model.cif'),
-        'primary_metric':{'cycle':int(cycles),'r_work':last['r_work'],'r_free':last['r_free'],
-                          'bond_rmsd_angstrom':last.get('bond_rmsd_angstrom'),
-                          'angle_rmsd_degrees':last.get('angle_rmsd_degrees')},
+        'primary_metric':{'cycle':selected['cycle'],'r_work':selected['r_work'],
+                          'r_free':selected['r_free'],
+                          'bond_rmsd_angstrom':selected.get('bond_rmsd_angstrom'),
+                          'angle_rmsd_degrees':selected.get('angle_rmsd_degrees')},
         'cycles':rows,'residues_built':residues,'free_flags_preserved':True,
-        'selection':'fixed final build/refine cycle; no Rfree used',
+        'selection':('lowest Rwork across completed rounds; ties retain the earliest round'
+                     if select_work_round else 'fixed final build/refine cycle; no Rfree used'),
         'scope':'Same builder protocol as the reference route; only the input phases differ',
         'requires_ccp4_python':False,'external_executables':['cbuccaneer','refmac5']}
     if refine_engine=='minirefmac':
@@ -236,17 +252,23 @@ def run(native, phase_map, sequence, runtime, output, *, cycles=5, free_value=0,
             'Round 1 uses the DM phase/FOM columns as an MLHL phase prior; the REFMAC route uses a fixed phase restraint.',
             'The in-house engine does not emit the REFMAC combined phase quartet, so the adapter derives PHCOMB and HLACOMB..HLDCOMB from the refined phase and figure of merit before the next build round.',
             'The next build receives model-scale amplitudes and map coefficients. Each refinement starts from the original observations.']
+        if refine_profile != 'standard':
+            report['parameters']['refine_profile'] = refine_profile
+            report['protocol_differences'] = [
+                'Each refinement uses the work-set DM phase prior and the original observations.']
     (out/'hybrid_report.json').write_text(json.dumps(report,indent=2)+'\n')
     return report
 
 
-def _minirefmac_cycle(current, build_pdb, folder, free_value, root, timeout, phase_prior, b_scale=None):
+def _minirefmac_cycle(current, build_pdb, folder, free_value, root, timeout, phase_prior,
+                     b_scale=None, *, profile='standard'):
     """Refine one build round with the in-house engine and mirror the REFMAC outputs."""
     from .minirefmac_refine import refine
     sub=folder/'minirefmac'
+    options = dict(ncyc_maxiter=20, weight_scale=.2) if profile == 'retain-dm' else {}
     report=refine(str(current),str(build_pdb),sub,cycles=10,root=root,
                   fp='FP',sigfp='SIGFP',free='FreeR_flag',free_value=free_value,
-                  timeout=timeout,phase_prior=phase_prior,b_scale=b_scale)
+                  timeout=timeout,phase_prior=phase_prior,b_scale=b_scale,**options)
     shutil.copyfile(sub/'refined.mtz',folder/'refine.mtz')
     shutil.copyfile(sub/'refined.pdb',folder/'refine.pdb')
     final=report['statistics']['final']

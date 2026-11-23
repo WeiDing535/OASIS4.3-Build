@@ -51,6 +51,10 @@ def build_parser():
     p.add_argument('--dm-engine',choices=['parrot','handdm'],default='handdm',help='Density-modification engine (default: OASIS-DM)')
     p.add_argument('--refine-engine',choices=['refmac','minirefmac'],default='minirefmac',help='Refinement engine (default: OASIS-Refine)')
     p.add_argument('--refine-b-scale',type=float,help='OASIS-Refine B-factor optimizer scale in square angstroms')
+    p.add_argument('--refine-profile', choices=('standard', 'retain-dm'),
+                   default='standard', help='OASIS-Refine settings for the pipeline building recipe')
+    p.add_argument('--select-work-round', action='store_true',
+                   help='Return the pipeline building round with the lowest R-work')
     p.add_argument('--handdm-script',default='',help='Explicit handdm_v2.py path; blank searches the standard deployment locations')
     p.add_argument('--handdm-hist-lib',default='',help='Explicit histogram library for handdm; blank searches the standard locations')
     p.add_argument('--minirefmac-root',default='',help='Explicit minirefmac deployment root; blank searches the standard locations')

@@ -253,12 +253,15 @@ def test_pipeline_recipe_passes_the_refinement_engine_to_the_builder(tmp_path):
     cfg = _validate(tmp_path, method='pplus_bundled', build_model=True,
                     include_prior=False, runtime=str(runtime), input_columns=False,
                     building_recipe='pipeline', output=str(tmp_path / 'out'),
-                    dm_engine='handdm', refine_engine='minirefmac', refine_b_scale=2.5)
+                    dm_engine='handdm', refine_engine='minirefmac', refine_b_scale=2.5,
+                    refine_profile='retain-dm', select_work_round=True)
     stages = stage_plan(cfg)
     build = [s for s in stages if s['id'] == 'build'][0]
     command = ' '.join(build['command'])
     assert '--refine-engine minirefmac' in command
     assert '--refine-b-scale 2.5' in command
+    assert '--refine-profile retain-dm' in command
+    assert '--select-work-round' in command
     assert '--use-dm-coefficients' not in command
     assert 'run_build_pipeline.py' in command
 

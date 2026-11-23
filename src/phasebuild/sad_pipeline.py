@@ -21,7 +21,8 @@ DEFAULTS = dict(copies='auto', phase_cycles=5, dm_cycles=5, rounds=5, cycles=10,
                 triplet_weight=.1, kmin=.03, max_neighbors=600, max_per_target=96, build_model=True,
                 observation_prior='', composition_sequence='', trust_kl=.0005, trust_cleanup=True, trust_stability=False, trust_partial_cleanup=False, trust_work_weight=False, trust_wang_radius=14., wavelength=None,
                 elements='', auto_fpp=False, native_labels='', input_columns=False, auto_hand=False, building_recipe='legacy',refinement_prior='original_sad',phase_blur_scale=None,phase_blur_b=None,canonical_dm_seed=False,per_round_cleanup=False,dm_engine='parrot',dm_solvent=None,dm_mask_radius=3.0,dm_anisotropy=True,feedback_cycles=0,trace_resolution=2.0,dm_executable='',fcalc='fc',
-                refine_engine='refmac',refine_b_scale=None,handdm_script='',handdm_hist_lib='',minirefmac_root='')
+                refine_engine='refmac',refine_b_scale=None,refine_profile='standard',select_work_round=False,
+                handdm_script='',handdm_hist_lib='',minirefmac_root='')
 
 
 def validate(config, inspect=True):
@@ -138,6 +139,13 @@ def validate(config, inspect=True):
         cfg['handdm_script']=handdm_dm.locate(cfg.get('handdm_script') or None,cfg.get('runtime') or None)
         cfg['handdm_hist_lib']=handdm_dm._hist_lib(cfg.get('handdm_hist_lib') or None) or ''
     b_scale=cfg['refine_b_scale']
+    if cfg['refine_profile'] not in ('standard', 'retain-dm'):
+        raise ValueError('Unknown refinement profile')
+    if cfg['refine_profile'] != 'standard' and (
+            cfg['refine_engine'] != 'minirefmac' or cfg['building_recipe'] != 'pipeline'):
+        raise ValueError('--refine-profile requires OASIS-Refine and the pipeline building recipe')
+    if cfg['select_work_round'] and cfg['building_recipe'] != 'pipeline':
+        raise ValueError('--select-work-round requires the pipeline building recipe')
     if b_scale is not None:
         if cfg['refine_engine']!='minirefmac':
             raise ValueError('--refine-b-scale requires OASIS-Refine')
@@ -329,6 +337,10 @@ def stage_plan(cfg, python=None):
             pipeline_cmd.extend(['--refine-engine',str(cfg['refine_engine'])])
             if cfg.get('minirefmac_root'):pipeline_cmd.extend(['--minirefmac-root',str(cfg['minirefmac_root'])])
             if cfg.get('refine_b_scale') is not None: pipeline_cmd.extend(['--refine-b-scale', str(cfg['refine_b_scale'])])
+            if cfg.get('refine_profile', 'standard') != 'standard':
+                pipeline_cmd.extend(['--refine-profile', cfg['refine_profile']])
+        if cfg.get('select_work_round'):
+            pipeline_cmd.append('--select-work-round')
         stages[4].update(name=('external CCP4 Buccaneer+REFMAC build cycles (same protocol as the reference workflow)'
                                if cfg.get('refine_engine','refmac')=='refmac'
                                else 'external CCP4 Buccaneer build cycles with in-house refinement'),

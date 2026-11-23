@@ -247,5 +247,7 @@ def finish(cfg, output):
     shutil.copyfile(model,out/'primary_model.cif')
     dump(out/'endpoint.json',{'status':'completed','cleanup_status':status,'cleanup_reason':reason,
         'raw_model':fingerprint(raw),'raw_metric':report['primary_metric'],'primary_model':fingerprint(out/'primary_model.cif'),
-        'primary_metric':metric,'post_refinement_weight':post_weight if status=='completed' else None,'work_weight_calibration':calibration,'cleanup_kind':audit['operation'] if status=='completed' else None,'selection':'fixed last build round; optional declared full/partial sequence cleanup then fixed30 amplitude-only cycles; accept cleanup only when work R rises by at most 0.02 absolute; never select by Rfree',
+        'primary_metric':metric,'post_refinement_weight':post_weight if status=='completed' else None,'work_weight_calibration':calibration,'cleanup_kind':audit['operation'] if status=='completed' else None,
+        'selection':(('lowest Rwork across completed build rounds' if report.get('parameters', {}).get('select_work_round') else 'fixed last build round') +
+                     '; optional declared full/partial sequence cleanup then fixed30 amplitude-only cycles; accept cleanup only when work R rises by at most 0.02 absolute; never select by Rfree'),
         'refined_mtz':fingerprint(out/'refined.mtz') if status=='completed' else None})
