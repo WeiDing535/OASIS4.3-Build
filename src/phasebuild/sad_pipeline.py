@@ -22,7 +22,8 @@ DEFAULTS = dict(copies='auto', phase_cycles=5, dm_cycles=5, rounds=5, cycles=10,
                 observation_prior='', composition_sequence='', trust_kl=.0005, trust_cleanup=True, trust_stability=False, trust_partial_cleanup=False, trust_work_weight=False, trust_wang_radius=14., wavelength=None,
                 elements='', auto_fpp=False, native_labels='', input_columns=False, auto_hand=False, building_recipe='legacy',refinement_prior='original_sad',phase_blur_scale=None,phase_blur_b=None,canonical_dm_seed=False,per_round_cleanup=False,dm_engine='parrot',dm_solvent=None,dm_mask_radius=3.0,dm_anisotropy=True,feedback_cycles=0,trace_resolution=2.0,dm_executable='',fcalc='fc',
                 refine_engine='refmac',refine_b_scale=None,refine_profile='standard',select_work_round=False,
-                final_amplitude_refine=False,handdm_script='',handdm_hist_lib='',minirefmac_root='')
+                final_amplitude_refine=False,internal_dm_backend='mlhl',
+                handdm_script='',handdm_hist_lib='',minirefmac_root='')
 
 
 def validate(config, inspect=True):
@@ -133,7 +134,15 @@ def validate(config, inspect=True):
         from . import parrot_dm
         # Fail closed: without a usable Parrot there is no engine to fall back to.
         cfg['dm_executable']=parrot_dm.locate(cfg.get('dm_executable') or None,cfg.get('runtime') or None)
-    if cfg['dm_engine']=='handdm' and (trusted or bundled):
+    backend = cfg['internal_dm_backend']
+    if backend not in ('mlhl', 'handdm'):
+        raise ValueError('The internal DM backend must be mlhl or handdm')
+    internal_handdm = backend == 'handdm'
+    if internal_handdm and cfg['method'] != 'pplus_internal':
+        raise ValueError('The internal DM backend options require pplus_internal')
+    if internal_handdm and not (cfg.get('native') or cfg.get('input_columns')):
+        raise ValueError('The selected internal DM backend requires native observations')
+    if internal_handdm or (cfg['dm_engine']=='handdm' and (trusted or bundled)):
         from . import handdm_dm
         # Fail closed: the in-house engine must be locatable before any stage runs.
         cfg['handdm_script']=handdm_dm.locate(cfg.get('handdm_script') or None,cfg.get('runtime') or None)
@@ -312,9 +321,11 @@ def stage_plan(cfg, python=None):
             return [python,'-u',str(root/'run_pplus_trust_stage.py'),action,'--config',str(out/'pipeline_report.json'),'--output',str(folder)]
         stages[1].update(name='internal SAD likelihood → P+ trust-region update' if cfg['method']=='pplus_internal' else 'P+ optimization: raw Phaser SAD HL → KL trust-region update',command=trusted_command('phase',phase))
         stages[2].update(name='internal MLHL density modification' if cfg['method']=='pplus_internal' else 'external CCP4 Parrot density modification',command=trusted_command('dm',dm))
+        if cfg.get('internal_dm_backend') == 'handdm':
+            stages[2]['name'] = 'OASIS-DM from the internal P+ seed and original SAD HL'
         stages[3].update(name='map the actual DM map back at native scale; exclude original free set',command=trusted_command('bridge',bridge))
         finish=out/'06_finish'
-        stages.append(dict(id='finish',name=('sequence-anchored deduplication and post-refinement' if cfg.get('trust_partial_cleanup') else 'single-copy complete-chain verification and post-refinement') if cfg['trust_cleanup'] else 'keep the model from the fixed final cycle',directory=str(finish),
+        stages.append(dict(id='finish',name=('sequence-anchored deduplication and post-refinement' if cfg.get('trust_partial_cleanup') else 'single-copy complete-chain verification and post-refinement') if cfg['trust_cleanup'] else 'save the selected build/refine model',directory=str(finish),
             command=trusted_command('finish',finish),outputs=[str(finish/'primary_model.cif'),str(finish/'endpoint.json')]))
     if cfg['method']=='pplus_bundled':
         stages[1]['name']='external Phaser SAD → P+ trust-region update'

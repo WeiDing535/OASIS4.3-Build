@@ -6,6 +6,7 @@ Phaser/RESOLVE development branch. Building uses separately bundled engines.
 """
 from pathlib import Path
 import json
+import shutil
 import gemmi
 import numpy as np
 from .trust_workflow import dump,sample_info
@@ -104,11 +105,40 @@ def dm(cfg,output):
     seed=gemmi.read_mtz_file(str(parent/'02_sad/experimental.mtz'));lookup={tuple(h):i for i,h in enumerate(seed.make_miller_array())};ix=[lookup[tuple(h)] for h in data.hkl]
     phase=np.deg2rad(np.asarray(seed.column_with_label('PHIB'))[ix]);fom=np.asarray(seed.column_with_label('FOM'))[ix]
     seq=sample_info(cfg,data);solvent=seq['solvent_fraction'] if cfg['solvent_fraction'] is None else cfg['solvent_fraction']
+    if cfg.get('internal_dm_backend') == 'handdm':
+        prior = gemmi.read_mtz_file(str(parent/'02_sad/observations.mtz'))
+        seed_rows = [lookup[tuple(h)] for h in prior.make_miller_array()]
+        for label, kind in (('PHIB', 'P'), ('FOM', 'W')):
+            if prior.column_with_label(label) is None:
+                prior.add_column(label, kind)
+            prior.column_with_label(label).array[:] = seed.column_with_label(label).array[seed_rows]
+        seed_prior = out/'seed_with_observation_hl.mtz'
+        prior.write_to_file(str(seed_prior))
+        from .trace_feedback import run
+
+        if cfg.get('dm_solvent') is not None:
+            solvent = cfg['dm_solvent']
+        result = run(
+            cfg['native'], seed_prior, cfg['sequence'], cfg.get('runtime'), out/'oasis_dm',
+            solvent_fraction=solvent, free_value=cfg['free_value'],
+            cycles=cfg['dm_cycles'], feedback_cycles=0, dm_engine='handdm',
+            mask_radius=cfg['dm_mask_radius'], anisotropy=cfg['dm_anisotropy'],
+            handdm_script=cfg.get('handdm_script') or '', handdm_hist_lib=cfg.get('handdm_hist_lib') or '')
+        shutil.copyfile(result['final_map'], out/'map_phases.mtz')
+        dump(out/'map_phases.json', {
+            'phase_method': 'pplus_internal', 'dm_engine': 'OASIS-DM',
+            'solvent_fraction_used': solvent,
+            'original_prior': fingerprint(parent/'02_sad/observations.mtz'),
+            'Pplus_seed': fingerprint(parent/'02_sad/experimental.mtz'),
+            'density_modification': result,
+        })
+        return
     result,coeff=seeded_dm(data,original,phase,fom,solvent,cfg['reference'],cycles=cfg['dm_cycles'],random_seed=cfg['seed'])
     m=gemmi.Mtz(with_base=True);m.spacegroup=data.spacegroup;m.set_cell_for_all(data.cell);m.add_dataset('internal_DM')
     for name,kind in [('F','F'),('SIGF','Q'),('FWT','F'),('PHWT','P'),('PHIB','P'),('FOM','W')]+[(x,'A') for x in ['HLA','HLB','HLC','HLD']]:m.add_column(name,kind)
     m.set_data(np.column_stack([data.hkl,data.f,data.sigf,abs(coeff),np.rad2deg(np.angle(coeff)),np.rad2deg(result.phase),result.fom,result.hl]).astype(np.float32));m.write_to_file(str(out/'map_phases.mtz'))
-    dump(out/'map_phases.json',{'phase_method':'pplus_internal','dm_engine':'internal-MLHL-best','density_modification':result.metadata,
+    report={'phase_method':'pplus_internal','dm_engine':'internal-MLHL-best','density_modification':result.metadata,
         'solvent_fraction_used':solvent,'solvent_source':'sequence_estimate' if cfg['solvent_fraction'] is None else 'user',
         'original_prior':fingerprint(parent/'02_sad/observations.mtz'),'Pplus_seed':fingerprint(parent/'02_sad/experimental.mtz'),
-        'external_programs':[]})
+        'external_programs':[]}
+    dump(out/'map_phases.json',report)

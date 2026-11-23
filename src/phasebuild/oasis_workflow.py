@@ -288,6 +288,8 @@ def phase_statistics(path):
 
 def _engine_label(method,cfg,dm_meta):
  """Report the density-modification engine that actually ran, not the method default."""
+ if method=='pplus_internal':
+  return dm_meta.get('dm_engine') or METHODS[method][1]
  engine=(dm_meta.get('parameters') or {}).get('engine') or cfg.get('dm_engine')
  if engine=='parrot':return 'CCP4 Parrot + %d cycles of trace feedback'%cfg['feedback_cycles'] if cfg.get('feedback_cycles') else 'CCP4 Parrot'
  return METHODS[method][1]

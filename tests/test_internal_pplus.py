@@ -57,3 +57,38 @@ def test_dm_uses_separate_seed_but_does_not_accumulate_observations(own,tmp_path
     b,cb=internal.seeded_dm(data,prior,ph+.8*np.sin(np.arange(len(ph))),fom,.45,cfg['reference'],cycles=1,random_seed=1)
     np.testing.assert_array_equal(prior.hl,before);assert np.max(abs(ca-cb))>1e-4
     assert 'Original' in a.metadata['fixed_HL'] and 'never accumulated' in b.metadata['fixed_HL']
+
+
+def test_oasis_dm_receives_original_hl_and_internal_pplus_seed(own, tmp_path, monkeypatch):
+    from phasebuild import handdm_dm, trace_feedback
+
+    monkeypatch.setattr(handdm_dm, 'locate', lambda *_: None)
+    cfg = pipeline.validate({**own, 'internal_dm_backend': 'handdm', 'dm_cycles': 1})
+    assert 'original SAD HL' in pipeline.stage_plan(cfg)[2]['name']
+    prepared = tmp_path/'prepared.mtz'
+    prepare_sad(cfg['sad'], cfg['native'], prepared, cfg['free_value'])
+    cfg['prepared_sad'] = str(prepared)
+    phase, dm = tmp_path/'02_sad', tmp_path/'03_dm'
+    phase.mkdir()
+    dm.mkdir()
+    internal.phase(cfg, phase)
+    observations = gemmi.read_mtz_file(str(phase/'observations.mtz'))
+    seed = gemmi.read_mtz_file(str(phase/'experimental.mtz'))
+
+    def fake_run(native, prior, sequence, runtime, output, **options):
+        staged = gemmi.read_mtz_file(str(prior))
+        assert options['dm_engine'] == 'handdm'
+        for label in ('HLA', 'HLB', 'HLC', 'HLD'):
+            np.testing.assert_array_equal(staged.column_with_label(label).array,
+                                          observations.column_with_label(label).array)
+        rows = {tuple(h): i for i, h in enumerate(seed.make_miller_array())}
+        order = [rows[tuple(h)] for h in staged.make_miller_array()]
+        for label in ('PHIB', 'FOM'):
+            np.testing.assert_array_equal(staged.column_with_label(label).array,
+                                          seed.column_with_label(label).array[order])
+        return {'final_map': str(prior)}
+
+    monkeypatch.setattr(trace_feedback, 'run', fake_run)
+    internal.dm(cfg, dm)
+    report = json.loads((dm/'map_phases.json').read_text())
+    assert oasis_workflow._engine_label('pplus_internal', cfg, report) == 'OASIS-DM'
