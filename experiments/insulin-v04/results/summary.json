@@ -1,0 +1,31 @@
+{
+  "selected": "complete",
+  "rounds": [
+    {
+      "name": "complete",
+      "assigned": 51,
+      "severe_clashes": 0,
+      "r_work": 0.2888375394276917
+    },
+    {
+      "name": "repacked",
+      "assigned": 51,
+      "severe_clashes": 0,
+      "r_work": 0.2892240233326799
+    },
+    {
+      "name": "polish",
+      "assigned": 51,
+      "severe_clashes": 0,
+      "r_work": 0.2909490869834594
+    }
+  ],
+  "metrics": {
+    "cycle": 5,
+    "r_work": 0.2888375394276917,
+    "r_free": 0.28703997223220556,
+    "bond_rmsd_angstrom": 0.005464885007109966,
+    "angle_rmsd_degrees": 1.7385357395315304
+  },
+  "rule": "Minimum R-work without losing assignments or increasing severe contacts"
+}

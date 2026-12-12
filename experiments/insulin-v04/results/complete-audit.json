@@ -1,0 +1,1045 @@
+{
+  "stats": {
+    "cycle": 5,
+    "r_work": 0.2888375394276917,
+    "r_free": 0.28703997223220556,
+    "bond_rmsd_angstrom": 0.005464885007109966,
+    "angle_rmsd_degrees": 1.7385357395315304
+  },
+  "weak": [
+    {
+      "chain": "A",
+      "number": 1,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 2,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 3,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 4,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 5,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 6,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 7,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 8,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 9,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 10,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 11,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 12,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 13,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 14,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 15,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 16,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 17,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 18,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 19,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 20,
+      "weak_atoms": []
+    },
+    {
+      "chain": "A",
+      "number": 21,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 1,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 2,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 3,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 4,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 5,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 6,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 7,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 8,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 9,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 10,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 11,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 12,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 13,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 14,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 15,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 16,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 17,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 18,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 19,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 20,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 21,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 22,
+      "weak_atoms": [
+        "CA",
+        "C"
+      ]
+    },
+    {
+      "chain": "B",
+      "number": 23,
+      "weak_atoms": [
+        "N",
+        "CA",
+        "O"
+      ]
+    },
+    {
+      "chain": "B",
+      "number": 24,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 25,
+      "weak_atoms": [
+        "N"
+      ]
+    },
+    {
+      "chain": "B",
+      "number": 26,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 27,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 28,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 29,
+      "weak_atoms": []
+    },
+    {
+      "chain": "B",
+      "number": 30,
+      "weak_atoms": []
+    }
+  ],
+  "geometry": {
+    "heavy_atoms": 357,
+    "sidechain_restraint_issues": [],
+    "severe_nonbonded_contacts_below_1p8A": [],
+    "severe_contacts_involving_sidechains": 0,
+    "candidate_disulfide_contacts": [
+      {
+        "atom_1": [
+          "A",
+          "6",
+          "SG"
+        ],
+        "atom_2": [
+          "A",
+          "11",
+          "SG"
+        ],
+        "distance": 2.008390898206831,
+        "symmetry_image": 0,
+        "involves_sidechain": true
+      },
+      {
+        "atom_1": [
+          "A",
+          "7",
+          "SG"
+        ],
+        "atom_2": [
+          "B",
+          "7",
+          "SG"
+        ],
+        "distance": 2.0541377753208296,
+        "symmetry_image": 14,
+        "involves_sidechain": true
+      },
+      {
+        "atom_1": [
+          "A",
+          "20",
+          "SG"
+        ],
+        "atom_2": [
+          "B",
+          "19",
+          "SG"
+        ],
+        "distance": 2.0783594491810127,
+        "symmetry_image": 14,
+        "involves_sidechain": true
+      }
+    ],
+    "scope": "Symmetry/PBC-aware heavy-atom contact audit; covalent 1-2/1-3 pairs excluded. Sidechain bond and angle tolerances are 0.15 A and 20 degrees. SG-SG proximity does not establish disulfide geometry or chemistry. This is not complete stereochemical validation or crystallographic refinement."
+  },
+  "evaluation": {
+    "model": {
+      "path": "model.cif",
+      "sha256": "a5707c5d3f8bbd3470d301f075bdc6db373a27b0f562773148028d01b2938db6"
+    },
+    "reference": {
+      "path": "ipcas_test_915.1_refmac1.pdb",
+      "sha256": "8016f4e25138504f2ca6f209f6cfce87bd2f80e96aabd99641f8f61295e40de4"
+    },
+    "cutoff_angstrom": 1.0,
+    "sidechain_atoms_built": 153,
+    "sidechain_atoms_within_cutoff": 126,
+    "sidechain_atom_precision": 0.8235294117647058,
+    "reference_sidechain_atoms_whole_protein": 197,
+    "whole_protein_sidechain_atom_recovery": 0.6395939086294417,
+    "atom_rmsd_on_name_matched_atoms": 1.000050614103722,
+    "fully_correct_complete_sidechains": 27,
+    "residues": [
+      {
+        "chain": "A",
+        "residue": "2",
+        "type": "ILE",
+        "built_atoms": 4,
+        "reference_atoms": 4,
+        "within_cutoff": 4,
+        "atom_distances": {
+          "CB": 0.06718630812896084,
+          "CG1": 0.09994498486667627,
+          "CG2": 0.1334241357476251,
+          "CD1": 0.14218649724921015
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "3",
+        "type": "VAL",
+        "built_atoms": 3,
+        "reference_atoms": 3,
+        "within_cutoff": 3,
+        "atom_distances": {
+          "CB": 0.08560957890329499,
+          "CG1": 0.22538189811961745,
+          "CG2": 0.1329360748630745
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "4",
+        "type": "GLU",
+        "built_atoms": 5,
+        "reference_atoms": 5,
+        "within_cutoff": 5,
+        "atom_distances": {
+          "CB": 0.12457126474432989,
+          "CG": 0.2835224858807554,
+          "CD": 0.2471679590885528,
+          "OE1": 0.23813231616058342,
+          "OE2": 0.2437642303538354
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "5",
+        "type": "GLN",
+        "built_atoms": 5,
+        "reference_atoms": 5,
+        "within_cutoff": 5,
+        "atom_distances": {
+          "CB": 0.1064706532336439,
+          "CG": 0.07622335600063626,
+          "CD": 0.05338539126015314,
+          "OE1": 0.04912229636326192,
+          "NE2": 0.0874585616163437
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "6",
+        "type": "CYS",
+        "built_atoms": 2,
+        "reference_atoms": 2,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.12666885963013672,
+          "SG": 0.07996874389410319
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "7",
+        "type": "CYS",
+        "built_atoms": 2,
+        "reference_atoms": 2,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.15948040632002686,
+          "SG": 0.11595688854052895
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "8",
+        "type": "THR",
+        "built_atoms": 2,
+        "reference_atoms": 3,
+        "within_cutoff": 1,
+        "atom_distances": {
+          "CB": 0.33895869954907565,
+          "OG1": 2.310560321653602
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "A",
+        "residue": "9",
+        "type": "SER",
+        "built_atoms": 2,
+        "reference_atoms": 2,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.147234506825,
+          "OG": 0.17124543789543578
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "10",
+        "type": "ILE",
+        "built_atoms": 3,
+        "reference_atoms": 4,
+        "within_cutoff": 3,
+        "atom_distances": {
+          "CB": 0.05539855593785954,
+          "CG1": 0.16733499335165825,
+          "CG2": 0.13484064669082704
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "A",
+        "residue": "11",
+        "type": "CYS",
+        "built_atoms": 2,
+        "reference_atoms": 2,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.08327064308625069,
+          "SG": 0.040496913462625336
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "12",
+        "type": "SER",
+        "built_atoms": 2,
+        "reference_atoms": 2,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.08812491134747172,
+          "OG": 0.24560333873951312
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "14",
+        "type": "TYR",
+        "built_atoms": 8,
+        "reference_atoms": 8,
+        "within_cutoff": 4,
+        "atom_distances": {
+          "CB": 0.23163333093490773,
+          "CG": 0.48072237310115323,
+          "CD1": 0.9064265000539217,
+          "CD2": 0.6485337308112761,
+          "CE1": 1.2699484241495909,
+          "CE2": 1.08196025805017,
+          "CZ": 1.3440825867483035,
+          "OH": 1.812780461059741
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "A",
+        "residue": "15",
+        "type": "GLN",
+        "built_atoms": 4,
+        "reference_atoms": 5,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.38704780066549915,
+          "CG": 0.8699258589098263,
+          "CD": 1.4676651525467237,
+          "OE1": 3.1364675990674638
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "A",
+        "residue": "16",
+        "type": "LEU",
+        "built_atoms": 4,
+        "reference_atoms": 4,
+        "within_cutoff": 4,
+        "atom_distances": {
+          "CB": 0.20691544166638573,
+          "CG": 0.6580243156601423,
+          "CD1": 0.383041773178845,
+          "CD2": 0.32063218802859367
+        },
+        "equivalent_name_permutation": {
+          "CD1": "CD2",
+          "CD2": "CD1"
+        },
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "17",
+        "type": "GLU",
+        "built_atoms": 5,
+        "reference_atoms": 5,
+        "within_cutoff": 5,
+        "atom_distances": {
+          "CB": 0.08035546029984356,
+          "CG": 0.1460445137620838,
+          "CD": 0.05196152422706526,
+          "OE1": 0.05568662316930568,
+          "OE2": 0.2374552589436513
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "18",
+        "type": "ASN",
+        "built_atoms": 4,
+        "reference_atoms": 4,
+        "within_cutoff": 4,
+        "atom_distances": {
+          "CB": 0.20875104790156335,
+          "CG": 0.12819516371533285,
+          "OD1": 0.11091438139393715,
+          "ND2": 0.16870388258721378
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "19",
+        "type": "TYR",
+        "built_atoms": 8,
+        "reference_atoms": 8,
+        "within_cutoff": 8,
+        "atom_distances": {
+          "CB": 0.08845903006477673,
+          "CG": 0.10901834707974734,
+          "CD1": 0.1593172934743757,
+          "CD2": 0.07393240155710204,
+          "CE1": 0.18891797161731327,
+          "CE2": 0.12029962593458805,
+          "CZ": 0.15830982281589412,
+          "OH": 0.2196793117250683
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "20",
+        "type": "CYS",
+        "built_atoms": 2,
+        "reference_atoms": 2,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.09464671151180919,
+          "SG": 0.06694027188471821
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "A",
+        "residue": "21",
+        "type": "ASN",
+        "built_atoms": 4,
+        "reference_atoms": 4,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.16273905493150562,
+          "CG": 0.1777695136968175,
+          "OD1": 1.964953689021704,
+          "ND2": 2.4991304487761403
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "B",
+        "residue": "1",
+        "type": "PHE",
+        "built_atoms": 7,
+        "reference_atoms": 7,
+        "within_cutoff": 7,
+        "atom_distances": {
+          "CB": 0.6380681781753409,
+          "CG": 0.37065482594996557,
+          "CD1": 0.4209192321574234,
+          "CD2": 0.28006784892236136,
+          "CE1": 0.39827000891354875,
+          "CE2": 0.15931101656822502,
+          "CZ": 0.2709630971184083
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "2",
+        "type": "VAL",
+        "built_atoms": 1,
+        "reference_atoms": 3,
+        "within_cutoff": 1,
+        "atom_distances": {
+          "CB": 0.4005271526376231
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "B",
+        "residue": "3",
+        "type": "ASN",
+        "built_atoms": 4,
+        "reference_atoms": 4,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.10356640381899881,
+          "CG": 0.07680494775728577,
+          "OD1": 2.192257968396966,
+          "ND2": 2.2978709711382863
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "B",
+        "residue": "4",
+        "type": "GLN",
+        "built_atoms": 4,
+        "reference_atoms": 5,
+        "within_cutoff": 4,
+        "atom_distances": {
+          "CB": 0.172319470751279,
+          "CG": 0.3253521169440919,
+          "CD": 0.622572084179815,
+          "OE1": 0.9760804270140894
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "B",
+        "residue": "5",
+        "type": "HIS",
+        "built_atoms": 6,
+        "reference_atoms": 6,
+        "within_cutoff": 6,
+        "atom_distances": {
+          "CB": 0.11168706281392003,
+          "CG": 0.07012132343303148,
+          "ND1": 0.06337980750996013,
+          "CD2": 0.054790510127205885,
+          "CE1": 0.054680892457966666,
+          "NE2": 0.051283525619828095
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "6",
+        "type": "LEU",
+        "built_atoms": 4,
+        "reference_atoms": 4,
+        "within_cutoff": 4,
+        "atom_distances": {
+          "CB": 0.0661966766537437,
+          "CG": 0.13677353545185833,
+          "CD1": 0.11283173312504284,
+          "CD2": 0.20026482466973658
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "7",
+        "type": "CYS",
+        "built_atoms": 2,
+        "reference_atoms": 2,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.08971621926943128,
+          "SG": 0.0665582451691767
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "9",
+        "type": "SER",
+        "built_atoms": 2,
+        "reference_atoms": 2,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.03722902093797428,
+          "OG": 0.059548299723834595
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "10",
+        "type": "HIS",
+        "built_atoms": 6,
+        "reference_atoms": 6,
+        "within_cutoff": 1,
+        "atom_distances": {
+          "CB": 0.29279685790664167,
+          "CG": 2.1494066623140458,
+          "ND1": 3.8868231243523286,
+          "CD2": 3.781726325370467,
+          "CE1": 5.24297215327337,
+          "NE2": 5.103750287778589
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "B",
+        "residue": "11",
+        "type": "LEU",
+        "built_atoms": 4,
+        "reference_atoms": 4,
+        "within_cutoff": 4,
+        "atom_distances": {
+          "CB": 0.09611451503285462,
+          "CG": 0.12764011908487255,
+          "CD1": 0.1957575030490532,
+          "CD2": 0.16346865142895226
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "12",
+        "type": "VAL",
+        "built_atoms": 3,
+        "reference_atoms": 3,
+        "within_cutoff": 3,
+        "atom_distances": {
+          "CB": 0.058463663928978914,
+          "CG1": 0.13456225325104865,
+          "CG2": 0.16502727047370253
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "13",
+        "type": "GLU",
+        "built_atoms": 5,
+        "reference_atoms": 5,
+        "within_cutoff": 5,
+        "atom_distances": {
+          "CB": 0.08736704184073159,
+          "CG": 0.1740746966103917,
+          "CD": 0.10956733089748989,
+          "OE1": 0.16294170736800492,
+          "OE2": 0.09783148777362788
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "14",
+        "type": "ALA",
+        "built_atoms": 1,
+        "reference_atoms": 1,
+        "within_cutoff": 1,
+        "atom_distances": {
+          "CB": 0.09813256340277657
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "15",
+        "type": "LEU",
+        "built_atoms": 4,
+        "reference_atoms": 4,
+        "within_cutoff": 4,
+        "atom_distances": {
+          "CB": 0.08157205403813206,
+          "CG": 0.10904127658827445,
+          "CD1": 0.07172865536171472,
+          "CD2": 0.07801281945937102
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "16",
+        "type": "TYR",
+        "built_atoms": 8,
+        "reference_atoms": 8,
+        "within_cutoff": 8,
+        "atom_distances": {
+          "CB": 0.03871692136521174,
+          "CG": 0.036414282912069156,
+          "CD1": 0.04834252786108906,
+          "CD2": 0.06268173577685834,
+          "CE1": 0.10140512807545964,
+          "CE2": 0.08817028978062783,
+          "CZ": 0.07879720807236745,
+          "OH": 0.10632967600815904
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "17",
+        "type": "LEU",
+        "built_atoms": 3,
+        "reference_atoms": 4,
+        "within_cutoff": 3,
+        "atom_distances": {
+          "CB": 0.04337049688440153,
+          "CG": 0.046368092477477856,
+          "CD2": 0.08720091742636778
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "B",
+        "residue": "18",
+        "type": "VAL",
+        "built_atoms": 3,
+        "reference_atoms": 3,
+        "within_cutoff": 3,
+        "atom_distances": {
+          "CB": 0.08021221852062613,
+          "CG1": 0.09722653958668048,
+          "CG2": 0.1362827942184874
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "19",
+        "type": "CYS",
+        "built_atoms": 2,
+        "reference_atoms": 2,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.06772001181334955,
+          "SG": 0.03716180835212754
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": true
+      },
+      {
+        "chain": "B",
+        "residue": "22",
+        "built_atoms": 2,
+        "within_cutoff": 0,
+        "reason": "no CA match"
+      },
+      {
+        "chain": "B",
+        "residue": "24",
+        "built_atoms": 1,
+        "within_cutoff": 0,
+        "reason": "no CA match"
+      },
+      {
+        "chain": "B",
+        "residue": "26",
+        "built_atoms": 1,
+        "within_cutoff": 0,
+        "reason": "no CA match"
+      },
+      {
+        "chain": "B",
+        "residue": "27",
+        "type": "THR",
+        "built_atoms": 3,
+        "reference_atoms": 3,
+        "within_cutoff": 2,
+        "atom_distances": {
+          "CB": 0.6352298796498801,
+          "OG1": 1.1230431870591626,
+          "CG2": 0.8507725900615224
+        },
+        "equivalent_name_permutation": {},
+        "all_expected_atoms_present_and_within_cutoff": false
+      },
+      {
+        "chain": "B",
+        "residue": "29",
+        "built_atoms": 5,
+        "within_cutoff": 0,
+        "reason": "residue type differs"
+      },
+      {
+        "chain": "B",
+        "residue": "30",
+        "built_atoms": 1,
+        "within_cutoff": 0,
+        "reason": "residue type differs"
+      }
+    ],
+    "backbone_summary": {
+      "model": {
+        "path": "model.cif",
+        "sha256": "a5707c5d3f8bbd3470d301f075bdc6db373a27b0f562773148028d01b2938db6"
+      },
+      "reference": {
+        "path": "ipcas_test_915.1_refmac1.pdb",
+        "sha256": "8016f4e25138504f2ca6f209f6cfce87bd2f80e96aabd99641f8f61295e40de4"
+      },
+      "cutoff_angstrom": 1.0,
+      "built_residues": 51,
+      "reference_residues": 51,
+      "matched_residues": 46,
+      "ca_completeness": 0.9019607843137255,
+      "ca_precision": 0.9019607843137255,
+      "n_ca_c_correct_residues": 42,
+      "n_ca_c_completeness": 0.8235294117647058,
+      "n_ca_c_precision": 0.8235294117647058,
+      "matched_links": {
+        "both_ca_matched": 43,
+        "reference_forward": 40,
+        "reference_reverse": 3,
+        "other": 0
+      },
+      "chain_registration": [
+        {
+          "built_chain": "A",
+          "matched_ca": 21,
+          "reference_chains": [
+            "A"
+          ],
+          "distinct_symmetry_and_translation_images": 1,
+          "one_reference_chain_and_image": true,
+          "matched_reference_order_strictly_increasing": true
+        },
+        {
+          "built_chain": "B",
+          "matched_ca": 25,
+          "reference_chains": [
+            "B"
+          ],
+          "distinct_symmetry_and_translation_images": 2,
+          "one_reference_chain_and_image": false,
+          "matched_reference_order_strictly_increasing": false
+        }
+      ],
+      "sequence_evaluation": {
+        "assigned_residues": 51,
+        "assigned_with_ca_match": 46,
+        "correct_type_with_ca_match": 43,
+        "correct_type_and_backbone": 42,
+        "identity_accuracy_among_assigned_ca_matches": 0.9347826086956522,
+        "joint_sequence_backbone_accuracy_among_all_assigned": 0.8235294117647058,
+        "scope": "Unknown residues are not guesses. Unmatched assigned residues cannot be verified by this CA-cutoff metric."
+      },
+      "matched_ca_rmsd": 0.21343016371311901,
+      "metric_scope": "One-to-one CA assignment allowing crystallographic symmetry and lattice translations. N/CA/C correctness uses the same symmetry image selected for CA. Link counts test reference residue order, not full peptide geometry. Sequence identities are checked only on spatially matched residues. Chain registration reports consistency of matched images; no arbitrary-origin search. Matched-only RMSD is not an all-residue RMSD."
+    },
+    "scope": "One CA-selected crystal image per residue; chemically equivalent heavy-atom names allowed. All built sidechain atoms are in the precision denominator, including spatially unmatched atoms. RMSD uses all atom-name matches, not only those below the cutoff. Hydrogens excluded."
+  }
+}

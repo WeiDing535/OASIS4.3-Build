@@ -1,0 +1,55 @@
+{
+  "reproduced": true,
+  "hashes": {
+    "inputs/map_phases.mtz": "e1d496920a49f5d289fa6b2066bcd447eaa1090aa2a024f92909bfc56c378ef1",
+    "anchor-work.mtz": "a5bf33a0cbb6d5df01ade85d8f5091c57779ba902361a181f81771b16b1f6f21",
+    "joined/complete-work.mtz": "a436b1cb3be3cc15b713b557ab48b631e067df18bb434714397d243a3e548999",
+    "joined/repacked-work.mtz": "23ad620b824a1c5b617eacea430809884780b70535794c833ad0480e52a48f39",
+    "sad.mtz": "f4587de00bb948ad9e4051b02b7b1513a0bfd61bce5e79296b71067b4561142f",
+    "insulin-chains.fasta": "fc9a20ad664ba2e36fbd73f12a81343eee04eb48b8c0a26323c21250ccb6b0fa",
+    "first/sites.pdb": "70ef9430c0e6c4820d111525a46174f0f19eb8c703b316c22f059b1bfe7c8f3f",
+    "inputs/native.mtz": "8b13fe1139c1694b119c59357b0782c9f770dd524b9c897240f0c63cb678d1b2",
+    "anchor/built.cif": "fdda8f8ff3d158d1069afbd30253ee3f6b5a7090a2d1ed81dcb7d23f1502dc12",
+    "joined/primary_model.cif": "a5707c5d3f8bbd3470d301f075bdc6db373a27b0f562773148028d01b2938db6",
+    "joined/primary_refined.mtz": "ba8086b3ca1699dc30b12d86d4c37baace0625022a710107dc864542f66aa2db",
+    "joined/summary.json": "eef8a773998a2b48f7adfffb4bfdcd07fc07705b792d20da8aea0f49de777336"
+  },
+  "feedback_counts": {
+    "inputs/map_phases.mtz": 4509,
+    "anchor-work.mtz": 4621,
+    "joined/complete-work.mtz": 4621,
+    "joined/repacked-work.mtz": 4621
+  },
+  "free_flags": 237,
+  "summary": {
+    "selected": "complete",
+    "rounds": [
+      {
+        "name": "complete",
+        "assigned": 51,
+        "severe_clashes": 0,
+        "r_work": 0.2888375394276917
+      },
+      {
+        "name": "repacked",
+        "assigned": 51,
+        "severe_clashes": 0,
+        "r_work": 0.2892240233326799
+      },
+      {
+        "name": "polish",
+        "assigned": 51,
+        "severe_clashes": 0,
+        "r_work": 0.2909490869834594
+      }
+    ],
+    "metrics": {
+      "cycle": 5,
+      "r_work": 0.2888375394276917,
+      "r_free": 0.28703997223220556,
+      "bond_rmsd_angstrom": 0.005464885007109966,
+      "angle_rmsd_degrees": 1.7385357395315304
+    },
+    "rule": "Minimum R-work without losing assignments or increasing severe contacts"
+  }
+}
