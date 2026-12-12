@@ -1,0 +1,19 @@
+{
+  "reproduced": true,
+  "work_rows": {
+    "initial": 4621,
+    "work": 4621,
+    "refined-work": 4621
+  },
+  "free_count": 237,
+  "refinements": 6,
+  "sha256": {
+    "initial.mtz": "a436b1cb3be3cc15b713b557ab48b631e067df18bb434714397d243a3e548999",
+    "omit/model.cif": "fbb73931468ef8293db743af4634bddfb51a42f3bedfa9f81b6a151a71bbde64",
+    "work.mtz": "5c3f2d3a707089445cfd6d6b79760e838a598a9518aeeb8af517db719ff6da30",
+    "refined-work.mtz": "727fce1df1d7c0d3ce89a39424573a105ce3cdfd15e3e4b95037c589408e9dbf",
+    "primary_model.cif": "28cecab968eac6cfb0e554ea36764d4a7196a5977f0f0867ca7807564f23c5ef",
+    "primary_refined.mtz": "0147305ac3ffd9ed1860e6a7695011edf242c69f9c331c96d45457c8bcd25f22",
+    "summary.json": "02cae33b28cfd024295eef009c31ea4d22c9225e385e9dba9be512d64bb12025"
+  }
+}

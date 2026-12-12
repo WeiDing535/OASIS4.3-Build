@@ -1,0 +1,42 @@
+{
+  "selected": "repack",
+  "candidates": [
+    {
+      "name": "beam0",
+      "weak": 1,
+      "clashes": 0,
+      "r_work": 0.27003885603413413
+    },
+    {
+      "name": "beam1",
+      "weak": 1,
+      "clashes": 0,
+      "r_work": 0.2646637501801066
+    },
+    {
+      "name": "beam2",
+      "weak": 1,
+      "clashes": 0,
+      "r_work": 0.2625874359647148
+    },
+    {
+      "name": "beam3",
+      "weak": 2,
+      "clashes": 0,
+      "r_work": 0.2886800576494016
+    },
+    {
+      "name": "repack",
+      "weak": 2,
+      "clashes": 0,
+      "r_work": 0.25589245130030497
+    }
+  ],
+  "metrics": {
+    "cycle": 5,
+    "r_work": 0.25589245130030497,
+    "r_free": 0.279092700135709,
+    "bond_rmsd_angstrom": 0.001833744722496558,
+    "angle_rmsd_degrees": 1.0016505995210025
+  }
+}
